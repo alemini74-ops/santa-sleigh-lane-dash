@@ -138,7 +138,7 @@ class Game extends Phaser.Scene {
   objs: Obj[] = []; spawnT = 0; invuln = 0; paused = false; over = false;
   player!: Phaser.GameObjects.Image; pShadow!: Phaser.GameObjects.Image;
   scoreTxt!: Phaser.GameObjects.Text; levelTxt!: Phaser.GameObjects.Text; lifeIcons: Phaser.GameObjects.Image[] = [];
-  road!: Phaser.GameObjects.Graphics; pauseLayer?: Phaser.GameObjects.Container;
+  road!: Phaser.GameObjects.Graphics; pauseLayer: Phaser.GameObjects.Container | undefined;
   burst!: Phaser.GameObjects.Particles.ParticleEmitter; trail!: Phaser.GameObjects.Particles.ParticleEmitter;
 
   create() {
@@ -297,7 +297,7 @@ class Game extends Phaser.Scene {
     }
   }
 
-  update(_t: number, dms: number) {
+  override update(_t: number, dms: number) {
     if (this.paused || this.over) return;
     const dt = Math.min(dms / 1000, 0.05);
     this.dist += dt * this.speed;

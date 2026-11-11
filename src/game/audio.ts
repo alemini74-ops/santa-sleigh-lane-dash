@@ -73,8 +73,8 @@ export function startMusic() {
     if (!ctx) return;
     let t = ctx.currentTime + 0.05;
     for (const [n, l] of MEL) {
-      tone(N[n], t, l * beat * 0.9, "triangle", 0.07);
-      tone(N[n] / 2, t, l * beat * 0.5, "sine", 0.04);
+      tone(N[n] ?? 440, t, l * beat * 0.9, "triangle", 0.07);
+      tone((N[n] ?? 440) / 2, t, l * beat * 0.5, "sine", 0.04);
       t += l * beat;
     }
     // sleigh bells
