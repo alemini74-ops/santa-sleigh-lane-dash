@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+# Rules
+- Game lives in src/game (Phaser 3), mounted from an ssr:false route; pure rules in src/game/rules.ts with vitest tests. Why: Phaser needs the browser and rules stay testable.
