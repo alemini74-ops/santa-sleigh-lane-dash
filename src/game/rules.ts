@@ -71,3 +71,8 @@ export function parseSave(raw: string | null, legacyBest?: string | null): SaveD
   if (lb > d.best) d.best = lb;
   return d;
 }
+
+// Compatibility with the current endless mode
+export const BEST_KEY = LEGACY_BEST_KEY;
+export const levelForScore = (score: number) => 1 + Math.floor(score / 1000);
+export const speedForLevel = (level: number) => Math.min(0.3 + (level - 1) * 0.045, 0.75);

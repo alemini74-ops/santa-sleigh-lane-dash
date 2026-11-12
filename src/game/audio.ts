@@ -60,6 +60,7 @@ export const sfx = {
   complete() { const t = now(); [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(sfxBus, f, t + i * 0.1, 0.4, "triangle", 0.2)); [1568, 2093].forEach((f) => tone(sfxBus, f, t + 0.7, 0.9, "sine", 0.12)); },
   over() { const t = now(); [523, 466, 392, 330].forEach((f, i) => tone(sfxBus, f, t + i * 0.18, 0.35, "triangle", 0.22)); },
   click() { tone(sfxBus, 880, now(), 0.08, "sine", 0.18); },
+  level() { sfx.complete(); },
 };
 
 // ---------- Original procedural music ----------
@@ -123,3 +124,8 @@ export function playMusic(newStyle: number) {
 export function stopMusic() { if (schedTimer !== null) { clearInterval(schedTimer); schedTimer = null; } }
 /** Music style for a level: 1-2 cheerful, 3 storm, 4-10 progressively faster. */
 export const musicStyleForLevel = (n: number) => (n <= 2 ? 1 : n === 3 ? 2 : n);
+
+// Compatibility with the current game screens
+export const startMusic = () => playMusic(1);
+export const isMuted = () => !musicOn && !sfxOn;
+export function setMuted(m: boolean) { setMusicOn(!m); setSfxOn(!m); }
