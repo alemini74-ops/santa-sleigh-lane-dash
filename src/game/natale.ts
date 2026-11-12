@@ -235,7 +235,13 @@ class Game extends Phaser.Scene {
     this.lives--; this.invuln = 1.6; sfx.hit();
     this.cameras.main.shake(260, 0.014); this.cameras.main.flash(180, 255, 80, 80);
     this.burst.setParticleTint(0xffffff); this.burst.explode(30, o.sprite.x, o.sprite.y - 80);
-    this.tweens.add({ targets: o.sprite, alpha: 0, scale: o.sprite.scale * 1.3, duration: 250 });
+    // snowman/tree is knocked away spinning so the crash is unmistakable
+    const side = o.lane === 0 ? -1 : o.lane === 2 ? 1 : (Math.random() < 0.5 ? -1 : 1);
+    this.tweens.add({ targets: o.sprite, x: o.sprite.x + side * 260, y: o.sprite.y - 220, angle: side * 220, alpha: 0, duration: 650, ease: "Cubic.out" });
+    const msg = this.add.text(W / 2, H * 0.5, this.lives > 0 ? `-1 VITA\nEvita ${o.kind === "tree" ? "gli alberi" : "i pupazzi"}!` : "-1 VITA", { fontFamily: FONT, fontSize: "60px", color: "#ff5a5a", align: "center" })
+      .setOrigin(0.5).setStroke("#ffffff", 10).setShadow(0, 6, "#000000aa", 8, true, true).setDepth(1300).setScale(0.4);
+    this.tweens.add({ targets: msg, scale: 1, duration: 260, ease: "Back.out" });
+    this.tweens.add({ targets: msg, alpha: 0, y: msg.y - 80, delay: 900, duration: 400, onComplete: () => msg.destroy() });
     const ic = this.lifeIcons[this.lives]; if (ic) this.tweens.add({ targets: ic, alpha: 0.2, scale: 0.05, duration: 300 });
     if (this.lives <= 0) this.gameOver();
   }
@@ -311,6 +317,7 @@ class Game extends Phaser.Scene {
 
 
     for (const o of this.objs) {
+      const prevP = o.d * o.d;
       o.d += dt * this.speed;
       const p = o.d * o.d;
       const s = o.base * (0.06 + p * 0.94) * 1.25;
@@ -320,7 +327,8 @@ class Game extends Phaser.Scene {
         if (o.kind === "gift") o.sprite.y -= Math.abs(Math.sin(this.time.now / 160 + o.lane)) * 14 * p;
         o.shadow.setPosition(o.sprite.x, yFor(p) - 6).setScale(s * o.sprite.width / 128 * 0.9, s * 2.2).setAlpha(Math.min(0.9, o.d * 4));
         o.sprite.setDepth(10 + p * 1000); o.shadow.setDepth(9 + p * 1000);
-        if (Math.abs(p - PLAYER_P) < 0.045 && o.lane === this.lane) {
+        // crossing test: never skipped on slow frames
+        if (p >= PLAYER_P - 0.03 && prevP < PLAYER_P + 0.03 && o.lane === this.lane) {
           o.done = true; o.shadow.setVisible(false);
           if (o.kind === "snowman" || o.kind === "tree") this.hit(o); else this.collect(o);
         }
