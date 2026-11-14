@@ -246,7 +246,7 @@ class Game extends Phaser.Scene {
     setHorizon(def.theme);
     Object.assign(this, {
       lane: 1, score: data.score ?? 0, lives: data.lives ?? START_LIVES, level: def.n, speed: def.speed,
-      dist: 0, elapsed: 0, objs: [], spawnT: 0.6, invuln: 0, paused: false, over: false, gustT: 6, lifeIcons: [],
+      dist: 0, elapsed: 0, objs: [], spawnT: 0.6, invuln: 0, paused: false, over: false, gustT: 6, lifeIcons: [], uiTap: false,
     });
     this.pauseLayer = undefined;
     addBackground(this, def.theme);
@@ -272,7 +272,7 @@ class Game extends Phaser.Scene {
     this.add.text(W / 2, 140, def.name, { fontFamily: BODY, fontSize: "24px", color: "#cfe0ff", fontStyle: "600" }).setOrigin(0.5).setShadow(0, 2, "#000", 4).setDepth(1201);
     this.progBar = this.add.graphics().setDepth(1201);
     for (let i = 0; i < START_LIVES; i++) {
-      const ic = this.add.image(380 + i * 72, 95, "sleigh").setScale(0.075).setDepth(1201).setAlpha(i < this.lives ? 1 : 0.2);
+      const ic = this.add.image(440 + i * 60, 60, "sleigh").setScale(0.055).setDepth(1201).setAlpha(i < this.lives ? 1 : 0.2);
       this.lifeIcons.push(ic);
     }
     const pb = this.add.container(W - 70, 95).setDepth(1201);
@@ -283,9 +283,10 @@ class Game extends Phaser.Scene {
 
     // Controls: tap halves, swipe, keyboard
     let sx = 0, st = 0;
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { sx = p.x; st = p.downTime; initAudio(); });
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { sx = p.x; st = p.downTime; this.uiTap = false; initAudio(); });
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
       if (this.paused || this.over || p.y < 170) return;
+      if (this.uiTap) { this.uiTap = false; return; } // taps on UI buttons never steer the sleigh
       const dx = p.x - sx;
       if (Math.abs(dx) > 40 && p.upTime - st < 400) this.move(dx > 0 ? 1 : -1);
       else this.move(p.x < W / 2 ? -1 : 1);
@@ -377,7 +378,7 @@ class Game extends Phaser.Scene {
       const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x050a24, 0.7).setInteractive();
       c.add(dim); c.add(panel(this, 340 + OY, 700));
       c.add(this.add.text(W / 2, 430 + OY, "PAUSA", { fontFamily: FONT, fontSize: "90px", color: GOLD }).setOrigin(0.5).setStroke("#b3122a", 14));
-      c.add(button(this, W / 2, 580 + OY, "RIPRENDI", () => this.togglePause()));
+      c.add(button(this, W / 2, 580 + OY, "RIPRENDI", () => { this.uiTap = true; this.togglePause(); }));
       const refresh = () => { this.togglePause(); this.togglePause(); };
       c.add(button(this, W / 2, 705 + OY, `MUSICA: ${loadSave().music ? "ON" : "OFF"}`, () => { const v = !loadSave().music; setMusicOn(v); updateSave({ music: v }); refresh(); }, 420, false));
       c.add(button(this, W / 2, 830 + OY, `SUONI: ${loadSave().sfx ? "ON" : "OFF"}`, () => { const v = !loadSave().sfx; setSfxOn(v); updateSave({ sfx: v }); refresh(); }, 420, false));
