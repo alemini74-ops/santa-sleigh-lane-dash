@@ -63,48 +63,66 @@ export const sfx = {
   level() { sfx.complete(); },
 };
 
-// ---------- Original procedural music ----------
-// Style 0: menu/finale  1: levels 1-2 cheerful  2: level 3 storm  3+: levels 4-10, faster and denser.
+// ---------- Original Christmas-style procedural music ----------
+// 5 original carol-flavored tracks, one every 2 levels: 1-2 village, 3-4 storm,
+// 5-6 forest, 7-8 ice, 9-10 finale. Style 0 = menu (slow village). All original melodies.
 const midi = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
-// I - vi - IV - V in C major (cheerful) / i - VI - III - VII in A minor (storm)
+// I - vi - IV - V (major) / i - VI - III - VII (minor)
 const PROG_MAJOR = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]];
 const PROG_MINOR = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
-// Original melody contour (scale-degree offsets into the current chord + passing tones)
-const MEL_A = [2, -1, 1, 0, 2, 3, 2, -1, 1, 0, -1, 0, 1, -1, 0, -1];
-const MEL_B = [0, 1, 2, 3, 2, 1, 2, -1, 3, 2, 1, 0, 1, 2, 0, -1];
+const SCALE_MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const SCALE_MINOR = [0, 2, 3, 5, 7, 8, 10];
 
-function scheduleStep(t: number, s: number, sixteenth: number) {
-  const minor = style === 2 || style >= 8;
-  const prog = minor ? PROG_MINOR : PROG_MAJOR;
+interface MusicStyle {
+  bpm: number; minor: boolean; transpose: number;
+  lead: OscillatorType; leadVol: number;
+  bells: number; arpEvery: number; driving: boolean; drone: boolean;
+  mel: number[][];
+}
+// Original bell-like melodic phrases (scale degrees, -1 = rest), 8 eighth-notes per bar, 2 alternating phrases per track.
+const STYLES: MusicStyle[] = [
+  { bpm: 116, minor: false, transpose: 0, lead: "triangle", leadVol: 0.07, bells: 0.045, arpEvery: 2, driving: false, drone: false,
+    mel: [[0, 2, 4, 4, 5, 4, 2, -1], [4, 5, 6, 6, 5, 4, 2, 0]] },
+  { bpm: 132, minor: true, transpose: 0, lead: "sawtooth", leadVol: 0.035, bells: 0.05, arpEvery: 1, driving: true, drone: true,
+    mel: [[0, -1, 3, 2, 1, -1, 0, -1], [5, 4, 3, 2, 3, 4, 2, 1]] },
+  { bpm: 124, minor: false, transpose: 7, lead: "sine", leadVol: 0.075, bells: 0.055, arpEvery: 2, driving: false, drone: false,
+    mel: [[4, 2, 0, 2, 4, -1, 5, 4], [6, 5, 4, 2, 4, 5, 4, 2]] },
+  { bpm: 140, minor: true, transpose: 2, lead: "square", leadVol: 0.03, bells: 0.06, arpEvery: 1, driving: true, drone: false,
+    mel: [[6, 5, 4, 5, 6, -1, 4, 3], [3, 4, 5, 6, 5, 4, 3, 1]] },
+  { bpm: 150, minor: false, transpose: 5, lead: "triangle", leadVol: 0.08, bells: 0.07, arpEvery: 1, driving: true, drone: false,
+    mel: [[0, 4, 6, 4, 5, 6, 4, -1], [6, 5, 4, 5, 6, 4, 2, 0]] },
+];
+
+function scheduleStep(t: number, s: number, sixteenth: number, cfg: MusicStyle) {
+  const prog = cfg.minor ? PROG_MINOR : PROG_MAJOR;
   const bar = Math.floor(s / 16) % 4, pos = s % 16;
   const chord = prog[bar] ?? [60, 64, 67];
-  const root = chord[0] ?? 60;
-  const intensity = Math.min(1, style / 8);
+  const root = (chord[0] ?? 60) + cfg.transpose;
   // bass
   if (pos % 4 === 0) tone(musicBus, midi(root - 24), t, sixteenth * 3.5, "triangle", 0.16);
-  if (style >= 3 && pos % 4 === 2) tone(musicBus, midi(root - 12), t, sixteenth * 1.5, "triangle", 0.09);
-  // arpeggio (denser with intensity)
-  if (pos % (style >= 4 ? 1 : 2) === 0) {
-    const n = chord[(pos >> (style >= 4 ? 0 : 1)) % 3] ?? root;
-    tone(musicBus, midi(n + 12), t, sixteenth * 1.4, "sine", 0.045 + intensity * 0.02);
+  if (cfg.driving && pos % 4 === 2) tone(musicBus, midi(root - 12), t, sixteenth * 1.5, "triangle", 0.09);
+  // arpeggio
+  if (pos % cfg.arpEvery === 0) {
+    const n = chord[(pos >> (cfg.arpEvery === 1 ? 0 : 1)) % 3] ?? 60;
+    tone(musicBus, midi(n + 12 + cfg.transpose), t, sixteenth * 1.4, "sine", 0.05);
   }
-  // melody on eighths
+  // melody on eighths, alternating the two phrases every 4 bars
   if (pos % 2 === 0) {
-    const contour = (Math.floor(s / 64) % 2 === 0 ? MEL_A : MEL_B)[(pos / 2 + bar * 2) % 16] ?? -1;
-    if (contour >= 0) {
-      const scale = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
-      const deg = ((chord.indexOf(root) + contour * 2) % 7 + 7) % 7;
-      const m = root + 12 + (scale[deg] ?? 0);
-      tone(musicBus, midi(m), t, sixteenth * 1.8, style === 2 ? "sawtooth" : "triangle", style === 2 ? 0.035 : 0.07);
-      tone(musicBus, midi(m + 12), t, sixteenth * 0.8, "sine", 0.02); // bell sparkle
+    const phrase = cfg.mel[Math.floor(s / 64) % 2] ?? cfg.mel[0] ?? [];
+    const deg = phrase[(pos / 2 + bar * 2) % 8] ?? -1;
+    if (deg >= 0) {
+      const scale = cfg.minor ? SCALE_MINOR : SCALE_MAJOR;
+      const m = root + 12 + (scale[deg % 7] ?? 0);
+      tone(musicBus, midi(m), t, sixteenth * 1.8, cfg.lead, cfg.leadVol);
+      tone(musicBus, midi(m + 12), t, sixteenth * 0.8, "sine", 0.022); // bell sparkle
     }
   }
   // sleigh bells / percussion
-  if (pos % 2 === 1 || style >= 5) noise(musicBus, t, 0.05, 0.03 + intensity * 0.03, "highpass", 7000);
-  if (style >= 3 && pos % 8 === 4) noise(musicBus, t, 0.12, 0.08, "bandpass", 1800, 900);
-  if (style >= 2 && pos % 4 === 0) tone(musicBus, 90, t, 0.15, "sine", 0.12 + intensity * 0.06, 45);
+  if (pos % 2 === 1) noise(musicBus, t, 0.05, cfg.bells, "highpass", 7500);
+  if (cfg.driving && pos % 8 === 4) noise(musicBus, t, 0.12, 0.08, "bandpass", 1800, 900);
+  if (cfg.driving && pos % 4 === 0) tone(musicBus, 90, t, 0.15, "sine", 0.14, 45);
   // storm drone
-  if (style === 2 && pos === 0 && bar % 2 === 0) noise(musicBus, t, sixteenth * 32, 0.05, "bandpass", 250, 700, 2);
+  if (cfg.drone && pos === 0 && bar % 2 === 0) noise(musicBus, t, sixteenth * 32, 0.05, "bandpass", 250, 700, 2);
 }
 
 export function playMusic(newStyle: number) {
@@ -113,17 +131,18 @@ export function playMusic(newStyle: number) {
   if (schedTimer !== null && newStyle === style) return;
   stopMusic();
   style = newStyle;
-  const bpm = style === 0 ? 108 : 112 + Math.max(0, style - 1) * 7;
+  const cfg = STYLES[Math.max(0, Math.min(STYLES.length - 1, newStyle - 1))] as MusicStyle;
+  const bpm = newStyle === 0 ? 104 : cfg.bpm;
   const sixteenth = 60 / bpm / 4;
   nextTime = ctx.currentTime + 0.1; step = 0;
   schedTimer = window.setInterval(() => {
     if (!ctx) return;
-    while (nextTime < ctx.currentTime + 0.25) { scheduleStep(nextTime, step, sixteenth); nextTime += sixteenth; step++; }
+    while (nextTime < ctx.currentTime + 0.25) { scheduleStep(nextTime, step, sixteenth, cfg); nextTime += sixteenth; step++; }
   }, 60);
 }
 export function stopMusic() { if (schedTimer !== null) { clearInterval(schedTimer); schedTimer = null; } }
-/** Music style for a level: 1-2 cheerful, 3 storm, 4-10 progressively faster. */
-export const musicStyleForLevel = (n: number) => (n <= 2 ? 1 : n === 3 ? 2 : n);
+/** A new original Christmas-style track every 2 levels: 1-2, 3-4, 5-6, 7-8, 9-10. */
+export const musicStyleForLevel = (n: number) => Math.min(5, Math.max(1, Math.ceil(n / 2)));
 
 // Compatibility with the current game screens
 export const startMusic = () => playMusic(1);
