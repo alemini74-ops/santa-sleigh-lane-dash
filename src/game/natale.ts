@@ -237,7 +237,7 @@ class Game extends Phaser.Scene {
   objs: Obj[] = []; spawnT = 0; invuln = 0; paused = false; over = false; gustT = 8;
   player!: Phaser.GameObjects.Image; pShadow!: Phaser.GameObjects.Image;
   scoreTxt!: Phaser.GameObjects.Text; levelTxt!: Phaser.GameObjects.Text; lifeIcons: Phaser.GameObjects.Image[] = [];
-  road!: Phaser.GameObjects.Graphics; pauseLayer: Phaser.GameObjects.Container | undefined;
+  road!: Phaser.GameObjects.Graphics; pauseLayer: Phaser.GameObjects.Container | undefined; uiTap!: boolean;
   burst!: Phaser.GameObjects.Particles.ParticleEmitter; trail!: Phaser.GameObjects.Particles.ParticleEmitter;
   progBar!: Phaser.GameObjects.Graphics;
 
