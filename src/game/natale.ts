@@ -318,8 +318,10 @@ class Game extends Phaser.Scene {
   }
 
   banner(text: string, size = 96) {
-    const t = this.add.text(W / 2, H * 0.4, text, { fontFamily: FONT, fontSize: `${size}px`, color: GOLD, align: "center" }).setOrigin(0.5).setStroke("#b3122a", 16).setShadow(0, 8, "#000000aa", 10, true, true).setDepth(1300).setScale(0.3);
-    this.tweens.add({ targets: t, scale: 1, duration: 380, ease: "Back.out" });
+    const t = this.add.text(W / 2, H * 0.4, text, { fontFamily: FONT, fontSize: `${size}px`, color: GOLD, align: "center", wordWrap: { width: W - 120, useAdvancedWrap: true } }).setOrigin(0.5).setStroke("#b3122a", 16).setShadow(0, 8, "#000000aa", 10, true, true).setDepth(1300);
+    const scale = Math.min(1, (W - 100) / t.width);
+    t.setScale(scale * 0.3);
+    this.tweens.add({ targets: t, scale, duration: 380, ease: "Cubic.out" });
     this.tweens.add({ targets: t, alpha: 0, y: H * 0.36, delay: 900, duration: 400, onComplete: () => t.destroy() });
   }
 
