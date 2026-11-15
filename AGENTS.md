@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 # Rules
 - Game lives in src/game (Phaser 3), mounted from an ssr:false route; pure rules in src/game/rules.ts with vitest tests. Why: Phaser needs the browser and rules stay testable.
+- Fit canvas text to its available column and reserve animation scale headroom; transient messages must stay inside the canvas. Why: narrow phones must not clip notices or overlap score columns.

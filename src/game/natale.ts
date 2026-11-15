@@ -29,6 +29,11 @@ const FONT = '"Luckiest Guy", "Fredoka", system-ui, sans-serif';
 const BODY = '"Fredoka", system-ui, sans-serif';
 const GOLD = "#ffd76a";
 
+function fitText(text: Phaser.GameObjects.Text, width: number, peakScale = 1) {
+  text.setScale(Math.min(1, width / Math.max(1, text.width)) / peakScale);
+  return text;
+}
+
 const BG_KEY: Record<Theme, string> = { village: "bg", forest: "bg_forest", ice: "bg_ice", polar: "bg_polar", castle: "bg_castle" };
 const OB_SIZE: Record<ObstacleKind, number> = { tree: 300, snowman: 250, log: 270, ice: 240 };
 const OB_NAME: Record<ObstacleKind, string> = { tree: "gli alberi", snowman: "i pupazzi", log: "i tronchi", ice: "il ghiaccio" };
@@ -191,7 +196,7 @@ class Levels extends Phaser.Scene {
       const def = getLevel(n);
       if (isUnlocked(n, save.unlocked)) {
         const b = button(this, x, y, `LIVELLO ${n}`, () => { playMusic(musicStyleForLevel(n)); this.scene.start("game", { level: n, score: 0, lives: START_LIVES }); }, 280, n === save.unlocked, 110, 38);
-        const sub = this.add.text(0, 66, def.name, { fontFamily: BODY, fontSize: "19px", color: "#cfe0ff", fontStyle: "600" }).setOrigin(0.5, 0);
+      const sub = fitText(this.add.text(0, 66, def.name, { fontFamily: BODY, fontSize: "19px", color: "#cfe0ff", fontStyle: "600" }).setOrigin(0.5, 0), 270);
         b.add(sub);
       } else {
         const c = this.add.container(x, y).setDepth(200).setAlpha(0.55);
@@ -222,8 +227,8 @@ class Records extends Phaser.Scene {
       const y = 380 + (n - 1) * 66;
       const unlocked = isUnlocked(n, save.unlocked);
       const best = save.levelBest[n - 1] ?? 0;
-      this.add.text(120, y, `${n}. ${getLevel(n).name}`, { fontFamily: BODY, fontSize: "27px", color: unlocked ? "#ffffff" : "#8fa3cc", fontStyle: "600" }).setDepth(160);
-      this.add.text(600, y, unlocked ? String(best) : "—", { fontFamily: FONT, fontSize: "30px", color: GOLD }).setOrigin(1, 0).setDepth(160);
+      fitText(this.add.text(120, y, `${n}. ${getLevel(n).name}`, { fontFamily: BODY, fontSize: "27px", color: unlocked ? "#ffffff" : "#8fa3cc", fontStyle: "600" }).setDepth(160), 350);
+      fitText(this.add.text(600, y, unlocked ? String(best) : "—", { fontFamily: FONT, fontSize: "30px", color: GOLD }).setOrigin(1, 0).setDepth(160), 110);
     }
     button(this, W / 2, 1160, "INDIETRO", () => this.scene.start("menu"), 420, false);
   }
@@ -354,7 +359,8 @@ class Game extends Phaser.Scene {
     this.tweens.add({ targets: o.sprite, x: o.sprite.x + side * 260, y: o.sprite.y - 220, angle: side * 220, alpha: 0, duration: 650, ease: "Cubic.out" });
     const msg = this.add.text(W / 2, H * 0.5, this.lives > 0 ? `-1 VITA\nEvita ${OB_NAME[o.kind as ObstacleKind]}!` : "-1 VITA", { fontFamily: FONT, fontSize: "60px", color: "#ff5a5a", align: "center" })
       .setOrigin(0.5).setStroke("#ffffff", 10).setShadow(0, 6, "#000000aa", 8, true, true).setDepth(1300).setScale(0.4);
-    this.tweens.add({ targets: msg, scale: 1, duration: 260, ease: "Back.out" });
+    const messageScale = Math.min(1, (W - 100) / msg.width);
+    this.tweens.add({ targets: msg, scale: messageScale, duration: 260, ease: "Cubic.out" });
     this.tweens.add({ targets: msg, alpha: 0, y: msg.y - 80, delay: 900, duration: 400, onComplete: () => msg.destroy() });
     const ic = this.lifeIcons[this.lives]; if (ic) this.tweens.add({ targets: ic, alpha: 0.2, scale: 0.05, duration: 300 });
     if (this.lives <= 0) this.gameOver();
@@ -367,6 +373,7 @@ class Game extends Phaser.Scene {
     this.burst.explode(o.kind === "star" ? 36 : 20, o.sprite.x, o.sprite.y - 50);
     this.tweens.add({ targets: o.sprite, y: o.sprite.y - 140, scale: o.sprite.scale * 0.4, alpha: 0, duration: 300, ease: "Cubic.in" });
     const t = this.add.text(o.sprite.x, o.sprite.y - 120, `+${pts}`, { fontFamily: FONT, fontSize: "54px", color: o.kind === "star" ? GOLD : "#ffffff" }).setOrigin(0.5).setStroke("#b3122a", 10).setDepth(1250);
+    t.x = Phaser.Math.Clamp(t.x, t.width / 2 + 20, W - t.width / 2 - 20);
     this.tweens.add({ targets: t, y: t.y - 120, alpha: 0, duration: 800, ease: "Cubic.out", onComplete: () => t.destroy() });
     this.tweens.add({ targets: this.scoreTxt, scale: 1.18, duration: 90, yoyo: true });
   }
