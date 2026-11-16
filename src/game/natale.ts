@@ -72,18 +72,22 @@ function addBackground(scene: Phaser.Scene, theme: Theme = "village", oy = 0) {
   return bg;
 }
 
-function addSnow(scene: Phaser.Scene, depth = 50, oy = 0, intensity = 0) {
+function addSnow(scene: Phaser.Scene, depth = 50, oy = 0, intensity = 0, snowfall = false) {
   scene.add.particles(0, -20 + oy, "flake", {
     x: { min: -100, max: W + 100 }, lifespan: 9000, speedY: { min: 60, max: 160 }, speedX: { min: -40, max: 20 },
-    scale: { min: 0.3, max: 1.3 }, alpha: { min: 0.5, max: 1 }, frequency: 45, quantity: 1,
+    scale: { min: 0.3, max: 1.3 }, alpha: { min: 0.5, max: 1 }, frequency: snowfall ? 22 : 45, quantity: 1,
   }).setDepth(depth);
   if (intensity > 0) {
-    // storm layer: denser, faster, blown sideways
-    scene.add.particles(0, -20 + oy, "flake", {
-      x: { min: -200, max: W + 200 }, lifespan: 5000, speedY: { min: 200, max: 420 }, speedX: { min: -220 * intensity, max: -60 * intensity },
-      scale: { min: 0.3, max: 1.1 }, alpha: { min: 0.35, max: 0.8 }, frequency: 30 / intensity, quantity: 1,
+    // Full-height diagonal snow is visible immediately, not only once flakes reach the road.
+    // Short-lived, translucent flakes keep the obstacles readable during gusts.
+    return scene.add.particles(0, oy, "flake", {
+      x: { min: 0, max: W + 300 }, y: { min: 200, max: H },
+      lifespan: 1800, speedY: { min: 100, max: 220 }, speedX: { min: -620, max: -340 },
+      scaleX: { min: 3, max: 6 }, scaleY: { min: 0.6, max: 1.2 }, rotate: -20,
+      alpha: { start: 0.9, end: 0 }, frequency: 24, quantity: 2 + Math.round(intensity * 2),
     }).setDepth(depth);
   }
+  return undefined;
 }
 
 function button(scene: Phaser.Scene, x: number, y: number, label: string, onClick: () => void, w = 420, primary = true, h = 104, fontSize = 46) {
@@ -245,6 +249,7 @@ class Game extends Phaser.Scene {
   road!: Phaser.GameObjects.Graphics; pauseLayer: Phaser.GameObjects.Container | undefined; uiTap!: boolean;
   burst!: Phaser.GameObjects.Particles.ParticleEmitter; trail!: Phaser.GameObjects.Particles.ParticleEmitter;
   progBar!: Phaser.GameObjects.Graphics;
+  stormSnow: Phaser.GameObjects.Particles.ParticleEmitter | undefined;
 
   create(data: { level?: number; score?: number; lives?: number }) {
     const def = getLevel(data.level ?? 1);
@@ -265,7 +270,7 @@ class Game extends Phaser.Scene {
       scale: { start: 1.6, end: 0 }, alpha: { start: 0.9, end: 0 }, frequency: 25,
     }).setDepth(999);
     this.burst = this.add.particles(0, 0, "spark", { lifespan: 700, speed: { min: 150, max: 420 }, scale: { start: 1.6, end: 0 }, blendMode: "ADD", emitting: false, tint: [0xffd76a, 0xffffff, 0xff6a6a] }).setDepth(1100);
-    addSnow(this, 1050, 0, def.storm);
+    this.stormSnow = addSnow(this, 1050, 0, def.storm, def.n === 4);
     if (def.storm > 0) this.add.rectangle(W / 2, H / 2, W, H, 0xeaf2ff, 0.04 + def.storm * 0.1).setDepth(1150);
 
     // HUD
@@ -458,6 +463,11 @@ class Game extends Phaser.Scene {
       if (this.gustT <= 0) {
         this.gustT = 6 + Math.random() * 4;
         sfx.wind(def.storm);
+        if (this.stormSnow) {
+          const snow = this.stormSnow;
+          snow.setFrequency(8);
+          this.time.delayedCall(1500, () => { if (snow.active) snow.setFrequency(24); });
+        }
         const push = (Math.random() < 0.5 ? -1 : 1) * 45 * def.storm;
         this.tweens.add({ targets: this.player, x: this.player.x + push, duration: 420, yoyo: true, ease: "Sine.inOut" });
         this.cameras.main.shake(300, 0.004 * def.storm);

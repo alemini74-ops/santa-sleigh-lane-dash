@@ -19,9 +19,9 @@ export interface LevelDef {
   doubleChance: number;  // chance a row blocks two lanes
 }
 
-const NAMES = ["Villaggio di Natale", "Luci del Villaggio", "Bufera in arrivo", "Bufera di neve", "Foresta incantata", "Cuore della foresta", "Montagne ghiacciate", "Vento del nord", "Notte polare", "Castello di Babbo Natale"];
+const NAMES = ["Villaggio di Natale", "Luci del Villaggio", "Bufera di neve", "Nevicata nel villaggio", "Foresta incantata", "Cuore della foresta", "Montagne ghiacciate", "Vento del nord", "Notte polare", "Castello di Babbo Natale"];
 const THEMES: Theme[] = ["village", "village", "village", "village", "forest", "forest", "ice", "ice", "polar", "castle"];
-const STORM = [0, 0, 0.45, 0.65, 0.4, 0.55, 0.7, 0.85, 0.8, 0.6];
+const STORM = [0, 0, 0.45, 0, 0.4, 0.55, 0.7, 0.85, 0.8, 0.6];
 const OBST: ObstacleKind[][] = [
   ["snowman", "tree"], ["snowman", "tree"], ["snowman", "tree"], ["snowman", "tree"],
   ["tree", "log", "snowman"], ["tree", "log", "snowman"],

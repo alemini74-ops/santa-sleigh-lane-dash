@@ -21,6 +21,14 @@ describe("rules", () => {
     expect(getLevel(8).storm).toBe(0.5); expect(getLevel(9).storm).toBe(0.55);
   });
   it("blizzard starts at level 3", () => { expect(getLevel(2).storm).toBe(0); expect(getLevel(3).storm).toBeGreaterThan(0); });
+  it("level 3 keeps the blizzard without increasing its difficulty", () => {
+    expect(getLevel(3).storm).toBe(0.45);
+    expect(getLevel(3).speed).toBeCloseTo(0.324);
+  });
+  it("level 4 replaces the second village blizzard with calm snowfall", () => {
+    expect(getLevel(4).storm).toBe(0);
+    expect(getLevel(4).theme).toBe("village");
+  });
   it("themes follow the plan", () => {
     expect([1, 2, 3, 4].map((n) => getLevel(n).theme)).toEqual(["village", "village", "village", "village"]);
     expect(getLevel(5).theme).toBe("forest"); expect(getLevel(6).theme).toBe("forest");
