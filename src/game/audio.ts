@@ -18,6 +18,10 @@ export function initAudio() {
     const comp = ctx.createDynamicsCompressor();
     comp.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = musicOn ? MUSIC_VOL : 0; musicBus.connect(comp);
+    // Soft echo gives a warm "hall" instead of a dry toy-keyboard sound.
+    const d = ctx.createDelay(1); d.delayTime.value = 0.23; const fb = ctx.createGain(); fb.gain.value = 0.28;
+    const wet = ctx.createGain(); wet.gain.value = 0.3; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2500;
+    musicBus.connect(d); d.connect(lp).connect(fb).connect(d); lp.connect(wet).connect(comp);
     sfxBus = ctx.createGain(); sfxBus.gain.value = sfxOn ? SFX_VOL : 0; sfxBus.connect(comp);
   }
   if (ctx.state === "suspended") void ctx.resume();
@@ -68,27 +72,49 @@ export const sfx = {
 // Traditional Christmas melodies with newly synthesized celesta, bells and accompaniment.
 const midi = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
+// Warm voice: detuned saws through a lowpass with gentle vibrato and soft attack.
+function voice(freq: number, start: number, dur: number, vol: number, cutoff = 1800, attack = 0.03) {
+  if (!ctx || !musicBus) return;
+  const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cutoff; f.Q.value = 0.7;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, start);
+  g.gain.linearRampToValueAtTime(vol, start + attack); g.gain.setTargetAtTime(vol * 0.7, start + attack, dur * 0.4);
+  g.gain.setTargetAtTime(0.0001, start + dur, 0.08);
+  const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.2; lg.gain.value = freq * 0.004;
+  lfo.connect(lg);
+  for (const det of [-7, 7]) {
+    const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = freq; o.detune.value = det;
+    lg.connect(o.frequency); o.connect(f); o.start(start); o.stop(start + dur + 0.5);
+  }
+  lfo.start(start); lfo.stop(start + dur + 0.5);
+  f.connect(g).connect(musicBus);
+}
+function bell(start: number, vol: number) { noise(musicBus, start, 0.12, vol, "bandpass", 9000, 7000, 3); }
+// Pick a I / IV / V / vi chord (C major) that contains the melody note.
+const CHORDS = [[0, 4, 7], [5, 9, 0], [7, 11, 2], [9, 0, 4]] as const;
+const chordFor = (pitch: number) => CHORDS.find((c) => (c as readonly number[]).includes(pitch % 12)) ?? CHORDS[0];
+
 function scheduleStep(t: number, s: number, sixteenth: number, carol: Carol, track: number) {
   const note = melodyAtStep(carol, s);
   if (note && note.pitch > 0) {
     const duration = note.beats * sixteenth * 4;
-    // Clearly foreground the tune: no scale-degree remapping or shifting melodic fragments.
-    tone(musicBus, midi(note.pitch), t, duration * 0.9, "triangle", 0.25);
-    tone(musicBus, midi(note.pitch + 12), t, Math.min(duration * 0.7, 0.7), "sine", 0.045);
-    tone(musicBus, midi(note.pitch + 19), t, Math.min(duration * 0.45, 0.35), "sine", 0.012);
+    voice(midi(note.pitch), t, duration * 0.92, 0.11, 2200);
+    tone(musicBus, midi(note.pitch + 12), t, Math.min(duration, 0.5), "sine", 0.03);
   }
   const barSteps = carol.beatsPerBar * 4;
   const pos = s % barSteps;
-  // Quiet open fifths leave the traditional melody prominent and harmonically uncluttered.
-  if (pos === 0) {
-    tone(musicBus, midi(48), t, sixteenth * barSteps * 0.85, "sine", 0.045);
-    tone(musicBus, midi(55), t, sixteenth * barSteps * 0.85, "sine", 0.025);
+  if (pos % 4 === 0) {
+    const n = melodyAtStep(carol, s) ?? { pitch: 72, beats: 1 };
+    const ch = chordFor(n.pitch);
+    const beatLen = sixteenth * 4;
+    if (pos === 0) {
+      tone(musicBus, midi(36 + ch[0]), t, beatLen * 1.8, "sine", 0.16);
+      tone(musicBus, midi(48 + ch[0]), t, beatLen * 1.2, "triangle", 0.05);
+      ch.forEach((pc) => voice(midi(60 + pc - (pc > 7 ? 12 : 0)), t, sixteenth * barSteps * 0.95, 0.025, 900, 0.15));
+    } else tone(musicBus, midi(43 + ch[2] - (ch[2] > 5 ? 12 : 0)), t, beatLen * 0.9, "sine", 0.1);
   }
-  if (pos % 4 === 2) {
-    noise(musicBus, t, 0.045, track === 3 ? 0.012 : 0.025, "highpass", 7500);
-    tone(musicBus, 3200, t, 0.06, "sine", 0.009);
-  }
-  if (track >= 4 && pos === 0) tone(musicBus, 80, t, 0.12, "sine", 0.035, 45);
+  // Sleigh bells on the beat (lighter for Silent Night).
+  if (track !== 3 && pos % 4 === 0) bell(t, 0.05);
+  if (track !== 3 && pos % 4 === 2) bell(t, 0.025);
 }
 
 export function playMusic(newStyle: number) {

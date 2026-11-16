@@ -9,16 +9,16 @@ describe("rules", () => {
     for (const l of LEVELS) { expect(l.duration).toBeGreaterThanOrEqual(60); expect(l.duration).toBeLessThanOrEqual(120); }
   });
   it("speed grows every level", () => { for (let i = 1; i < 10; i++) expect(getLevel(i + 1).speed).toBeGreaterThan(getLevel(i).speed); });
-  it("level 8 gives more reaction time and fewer double obstacles", () => {
-    const level = getLevel(8);
-    expect(level.speed).toBe(0.51);
-    expect(level.spawnEvery).toBe(1.05);
-    expect(level.doubleChance).toBe(0.25);
-    expect(level.spawnEvery / level.speed).toBeGreaterThan(getLevel(7).spawnEvery / getLevel(7).speed);
+  it("levels 8-10 stay beatable: moderate speed, spaced rows, few double obstacles", () => {
+    for (const n of [8, 9, 10]) {
+      const l = getLevel(n);
+      expect(l.speed).toBeLessThanOrEqual(0.48);
+      expect(l.spawnEvery).toBe(1.1);
+      expect(l.doubleChance).toBe(0.2);
+    }
   });
-  it("level 8 has a lighter blizzard", () => {
-    expect(getLevel(8).storm).toBe(0.65);
-    expect(getLevel(8).storm).toBeLessThan(getLevel(7).storm);
+  it("levels 8 and 9 have a lighter blizzard", () => {
+    expect(getLevel(8).storm).toBe(0.5); expect(getLevel(9).storm).toBe(0.55);
   });
   it("blizzard starts at level 3", () => { expect(getLevel(2).storm).toBe(0); expect(getLevel(3).storm).toBeGreaterThan(0); });
   it("themes follow the plan", () => {

@@ -34,12 +34,12 @@ export const LEVELS: LevelDef[] = NAMES.map((name, i) => ({
   name,
   theme: THEMES[i] ?? "village",
   duration: 60 + i * 6,
-  speed: i === 7 ? 0.51 : 0.28 + i * 0.035,
-  spawnEvery: i === 7 ? 1.05 : Math.max(0.55, 1.3 - i * 0.07),
-  storm: i === 7 ? 0.65 : STORM[i] ?? 0,
-  darkness: i === 8 ? 0.18 : 0,
+  speed: 0.28 + i * 0.022,
+  spawnEvery: i >= 7 ? 1.1 : Math.max(0.75, 1.3 - i * 0.06),
+  storm: i === 7 ? 0.5 : i === 8 ? 0.55 : STORM[i] ?? 0,
+  darkness: i === 8 ? 0.1 : 0,
   obstacles: OBST[i] ?? ["snowman", "tree"],
-  doubleChance: i === 7 ? 0.25 : i < 2 ? 0 : Math.min(0.5, 0.1 + i * 0.045),
+  doubleChance: i >= 7 ? 0.2 : i < 2 ? 0 : Math.min(0.35, 0.1 + i * 0.04),
 }));
 
 export const getLevel = (n: number): LevelDef => LEVELS[Math.min(MAX_LEVEL, Math.max(1, n)) - 1] as LevelDef;
