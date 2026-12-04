@@ -559,31 +559,164 @@ class Finale extends Phaser.Scene {
     this.cameras.main.setScroll(0, -OY);
     setHorizon("castle");
     addBackground(this, "castle", -OY);
-    this.add.rectangle(W / 2, H / 2 - OY, W, H, 0x050a24, 0.3);
+    const night = this.add.rectangle(W / 2, H / 2 - OY, W, H, 0x050a24, 0.55).setDepth(5);
     addSnow(this, 50, -OY);
-    playMusic(0);
+    playMusic(3);
+    const T = this.textures;
+    if (!T.get("sleigh").has("santa")) {
+      T.get("sleigh").add("santa", 0, 360, 20, 440, 520);
+      T.get("sleigh").add("sleighLow", 0, 0, 400, 1024, 624);
+      T.get("gift").add("lid", 0, 60, 40, 700, 430);
+      T.get("gift").add("box", 0, 90, 400, 640, 380);
+    }
+    if (!T.exists("heart")) {
+      const g = this.add.graphics();
+      const heart = (cx: number, cy: number, s: number, c: number, a = 1) => {
+        g.fillStyle(c, a);
+        g.fillCircle(cx - 0.5 * s, cy - 0.25 * s, 0.56 * s); g.fillCircle(cx + 0.5 * s, cy - 0.25 * s, 0.56 * s);
+        g.fillTriangle(cx - 1.04 * s, cy - 0.05 * s, cx + 1.04 * s, cy - 0.05 * s, cx, cy + 1.15 * s);
+      };
+      heart(128, 118, 100, 0x8a0018); heart(124, 112, 94, 0xc8102e); heart(118, 104, 80, 0xe8283f); heart(110, 94, 58, 0xff5466, 0.8);
+      g.fillStyle(0xffffff, 0.75); g.fillEllipse(78, 70, 46, 26); g.fillStyle(0xffffff, 0.9); g.fillCircle(64, 66, 7);
+      g.generateTexture("heart", 256, 256); g.destroy();
+    }
+    const groundY = 1060;
 
-    // Santa crosses the sky delivering presents
-    const s = this.add.image(-200, 300, "sleigh").setScale(0.35).setDepth(120);
-    this.tweens.add({ targets: s, x: W + 200, y: 220, duration: 6000, ease: "Sine.inOut", repeat: -1, repeatDelay: 1200 });
-    this.time.addEvent({
-      delay: 320, loop: true, callback: () => {
-        if (s.x < -50 || s.x > W + 50) return;
-        const g = this.add.image(s.x, s.y + 60, "gift").setScale(0.12).setDepth(119);
-        this.tweens.add({ targets: g, y: H + 100, x: g.x + Phaser.Math.Between(-120, 120), angle: 360, duration: 2200, ease: "Cubic.in", onComplete: () => g.destroy() });
-      },
-    });
-    this.add.particles(0, 0, "spark", {
-      follow: s, lifespan: 800, speed: { min: 40, max: 160 }, scale: { start: 1.5, end: 0 }, blendMode: "ADD", frequency: 40, tint: [0xffd76a, 0xffffff],
-    }).setDepth(118);
+    // Giant tree with baubles and (unlit) lights
+    const tx = W * 0.6, tree = this.add.image(tx, groundY - 300, "tree").setScale(0.72).setDepth(20);
+    const top = tree.y - tree.displayHeight / 2;
+    const star = this.add.image(tx, top + 10, "star").setScale(0.17).setDepth(23).setTint(0x776633);
+    const starGlow = this.add.image(tx, top + 10, "glow").setBlendMode(Phaser.BlendModes.ADD).setScale(0).setDepth(22).setTint(0xffd76a);
+    const rnd = new Phaser.Math.RandomDataGenerator(["natale"]);
+    const deco: Phaser.GameObjects.Arc[] = [];
+    const bulbs: { b: Phaser.GameObjects.Arc; glow: Phaser.GameObjects.Image }[] = [];
+    for (let i = 0; i < 70; i++) {
+      const v = rnd.realInRange(0.12, 0.9), half = v * tree.displayWidth * 0.42;
+      const x = tx + rnd.realInRange(-half, half), y = top + v * tree.displayHeight * 0.85;
+      if (i % 3 === 0) {
+        const c = [0xd4142f, 0xf2c14e, 0xd8dde6][i % 9 === 0 ? 0 : i % 2 ? 1 : 2] ?? 0xd4142f;
+        const o = this.add.circle(x, y, 9, c).setStrokeStyle(2, 0xffffff, 0.5).setDepth(21); deco.push(o);
+      } else {
+        const b = this.add.circle(x, y, 4, 0x3a3a2a).setDepth(22);
+        const glow = this.add.image(x, y, "glow").setBlendMode(Phaser.BlendModes.ADD).setScale(0.25).setAlpha(0).setDepth(22)
+          .setTint([0xffd76a, 0xff6a6a, 0x9fd0ff, 0xa8ff9a][i % 4] ?? 0xffd76a);
+        bulbs.push({ b, glow });
+      }
+    }
+    bulbs.sort((a, b) => b.b.y - a.b.y);
+    const underTree: Phaser.GameObjects.Image[] = [];
 
-    panel(this, 430, 460);
-    this.add.text(W / 2, 520, "NATALE È SALVO!", { fontFamily: FONT, fontSize: "72px", color: GOLD, align: "center" }).setOrigin(0.5).setStroke("#b3122a", 14).setDepth(160);
-    this.add.text(W / 2, 640, "Babbo Natale ha consegnato\ntutti i regali!", { fontFamily: BODY, fontSize: "34px", color: "#ffffff", align: "center", fontStyle: "600" }).setOrigin(0.5).setDepth(160);
-    this.add.text(W / 2, 760, `Punteggio finale: ${data.score}`, { fontFamily: FONT, fontSize: "40px", color: "#ffffff" }).setOrigin(0.5).setDepth(160);
-    this.add.text(W / 2, 830, "Hai completato tutti i 10 livelli!", { fontFamily: BODY, fontSize: "28px", color: "#cfe0ff", fontStyle: "600" }).setOrigin(0.5).setDepth(160);
-    button(this, W / 2, 1010, "RIGIOCA", () => { playMusic(musicStyleForLevel(MAX_LEVEL)); this.scene.start("game", { level: MAX_LEVEL, score: 0, lives: START_LIVES }); });
-    button(this, W / 2, 1140, "MENU", () => this.scene.start("menu"), 420, false);
+    // Scene 1: sleigh glides in and lands
+    const sx = 190, sy = groundY - 40;
+    const sleigh = this.add.image(-260, 260, "sleigh").setScale(0.42).setDepth(40).setAngle(-8);
+    const trail = this.add.particles(0, 0, "spark", { follow: sleigh, lifespan: 900, speed: { min: 20, max: 90 }, scale: { start: 1.4, end: 0 }, blendMode: "ADD", frequency: 35, tint: [0xffd76a, 0xffffff] }).setDepth(39);
+    this.tweens.add({ targets: sleigh, x: sx, duration: 3200, ease: "Sine.out" });
+    this.tweens.add({ targets: sleigh, y: sy, angle: 0, duration: 3200, ease: "Quad.inOut", onComplete: () => {
+      trail.stop(); this.cameras.main.shake(180, 0.003);
+      this.add.particles(sx, sy + 90, "flake", { speed: { min: 60, max: 200 }, angle: { min: 190, max: 350 }, lifespan: 700, scale: { start: 1.2, end: 0 }, quantity: 30, emitting: false }).setDepth(41).explode(30);
+      this.time.delayedCall(500, scene3);
+    } });
+    this.cameras.main.setZoom(1.04);
+
+    // Scene 3: Santa steps down, walks, unloads gifts, lights the tree
+    const santa = this.add.image(0, 0, "sleigh", "santa").setScale(0.42).setDepth(42).setVisible(false);
+    const scene3 = () => {
+      sleigh.setFrame("sleighLow"); sleigh.setPosition(sx, sy + 200 * 0.42);
+      santa.setPosition(sx + 29, sy - 97).setVisible(true);
+      this.tweens.add({ targets: santa, x: sx + 120, duration: 700, ease: "Sine.out" });
+      this.tweens.add({ targets: santa, y: sy - 160, duration: 330, ease: "Quad.out", yoyo: true, onComplete: () => {
+        santa.y = groundY - 110; sfx.click();
+        const walk = this.tweens.add({ targets: santa, y: santa.y - 10, angle: { from: -3, to: 3 }, duration: 260, yoyo: true, repeat: -1 });
+        this.tweens.add({ targets: santa, x: tx - 150, duration: 2200, ease: "Sine.inOut", onComplete: () => { walk.stop(); santa.setAngle(0); unload(); } });
+      } });
+    };
+    const unload = () => {
+      const tints = [0xffffff, 0x8fd18f, 0x8fb8ff, 0xffd76a];
+      tints.forEach((tint, i) => this.time.delayedCall(i * 600, () => {
+        const gft = this.add.image(santa.x, santa.y - 40, "gift").setScale(0.07).setTint(tint).setDepth(30);
+        this.tweens.add({ targets: santa, angle: 6, duration: 200, yoyo: true });
+        this.tweens.add({ targets: gft, x: tx - 110 + i * 70, y: groundY - 25 - (i % 2) * 10, scale: 0.09, duration: 520, ease: "Back.out", onComplete: () => sfx.gift() });
+        underTree.push(gft);
+      }));
+      this.time.delayedCall(2600, lightUp);
+    };
+    const lightUp = () => {
+      bulbs.forEach(({ b, glow }, i) => this.time.delayedCall(i * 45, () => {
+        b.setFillStyle(0xfff3c4); this.tweens.add({ targets: glow, alpha: 0.9, duration: 300 });
+        this.tweens.add({ targets: glow, alpha: 0.45, duration: 600 + (i % 5) * 120, yoyo: true, repeat: -1, delay: 300 });
+      }));
+      const t = bulbs.length * 45;
+      this.time.delayedCall(t, () => {
+        sfx.star(); star.clearTint();
+        this.tweens.add({ targets: starGlow, scale: 2.4, duration: 700, ease: "Back.out" });
+        this.tweens.add({ targets: night, alpha: 0.2, duration: 1500 });
+        const warm = this.add.image(tx, groundY - 260, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffb347).setAlpha(0).setScale(9).setDepth(19);
+        this.tweens.add({ targets: warm, alpha: 0.35, duration: 1500 });
+      });
+      this.time.delayedCall(t + 1800, specialGift);
+    };
+
+    // Scene 4: the special gift comes to the player and opens
+    const specialGift = () => {
+      const cx = W / 2, cy = 1000;
+      const dim = this.add.rectangle(W / 2, H / 2 - OY, W, H, 0x000000, 0).setDepth(100);
+      this.tweens.add({ targets: dim, alpha: 0.45, duration: 1400 });
+      this.tweens.add({ targets: santa, angle: -5, duration: 250, yoyo: true });
+      const box = this.add.image(santa.x, santa.y - 30, "gift", "box").setScale(0.08).setDepth(110);
+      const lid = this.add.image(santa.x, santa.y - 30 - 335 * 0.08, "gift", "lid").setScale(0.08).setDepth(112);
+      const S = 0.5, lidOff = -335 * S;
+      this.tweens.add({ targets: box, x: cx, y: cy, scale: S, duration: 2000, ease: "Sine.inOut" });
+      this.tweens.add({ targets: lid, x: cx, y: cy + lidOff, scale: S, duration: 2000, ease: "Sine.inOut", onComplete: () => {
+        this.tweens.add({ targets: [box, lid], angle: { from: -3, to: 3 }, duration: 90, yoyo: true, repeat: 5, onComplete: () => {
+          box.setAngle(0);
+          sfx.complete();
+          this.tweens.add({ targets: lid, x: cx + 260, y: lid.y - 260, angle: 40, alpha: 0, duration: 1100, ease: "Cubic.out" });
+          const light = this.add.image(cx, cy - 90, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd27a).setScale(0.5).setDepth(108);
+          this.tweens.add({ targets: light, scaleX: 5, scaleY: 7, alpha: 0.9, duration: 900, ease: "Sine.out" });
+          this.time.delayedCall(500, () => heartRise(cx, cy, light));
+        } });
+      } });
+    };
+
+    // Scene 5: the heart leaves the box and comes close to the player
+    const heartRise = (cx: number, cy: number, light: Phaser.GameObjects.Image) => {
+      const heartY = 560;
+      const halo = this.add.image(cx, cy - 40, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xff3355).setScale(1).setAlpha(0.8).setDepth(109);
+      const heart = this.add.image(cx, cy - 40, "heart").setScale(0.25).setDepth(109);
+      const sparks = this.add.particles(0, 0, "spark", { follow: heart, emitZone: { type: "random", source: new Phaser.Geom.Circle(0, 0, 170) } as unknown as Phaser.Types.GameObjects.Particles.EmitZoneData, lifespan: 1100, speed: { min: 10, max: 60 }, scale: { start: 1.3, end: 0 }, blendMode: "ADD", frequency: 30, tint: [0xffd76a, 0xffffff] }).setDepth(111);
+      this.tweens.add({ targets: [heart, halo], y: heartY, duration: 3200, ease: "Sine.inOut", onUpdate: () => { if (heart.y < cy - 150) heart.setDepth(115); halo.setDepth(heart.depth - 1); } });
+      this.tweens.add({ targets: heart, scale: 1.45, duration: 3200, ease: "Sine.inOut" });
+      this.tweens.add({ targets: halo, scale: 7, alpha: 0.55, duration: 3200, ease: "Sine.inOut", onComplete: () => {
+        this.tweens.add({ targets: light, alpha: 0.35, duration: 1200 });
+        // Gentle living heartbeat: two soft beats then a rest
+        const beat = () => {
+          this.tweens.chain({ targets: heart, tweens: [
+            { scale: 1.58, duration: 160, ease: "Sine.out" }, { scale: 1.45, duration: 200, ease: "Sine.in" },
+            { scale: 1.55, duration: 150, ease: "Sine.out" }, { scale: 1.45, duration: 380, ease: "Sine.in" },
+          ] });
+          this.tweens.add({ targets: halo, alpha: 0.8, duration: 200, yoyo: true });
+        };
+        beat(); this.time.addEvent({ delay: 1300, loop: true, callback: beat });
+        sparks.setDepth(116);
+        message();
+      } });
+    };
+
+    // Scene 6: final message
+    const message = () => {
+      this.children.list.forEach((o) => { if (o instanceof Phaser.GameObjects.Image && o.frame.name === "box") this.tweens.add({ targets: o, alpha: 0, y: o.y + 80, duration: 1500, delay: 2500 }); });
+      const t1 = this.add.text(W / 2, 180, "BUON NATALE!", { fontFamily: FONT, fontSize: "80px", color: GOLD, align: "center" }).setOrigin(0.5).setStroke("#b3122a", 14).setDepth(160).setAlpha(0).setScale(0.8);
+      const t2 = this.add.text(W / 2, 290, "La magia più bella\nè quella che si regala.", { fontFamily: BODY, fontSize: "36px", color: "#ffffff", align: "center", fontStyle: "600" }).setOrigin(0.5).setDepth(160).setAlpha(0).setShadow(0, 3, "#000000", 8, true, true);
+      this.tweens.add({ targets: t1, alpha: 1, scale: 1, duration: 900, ease: "Back.out" });
+      this.tweens.add({ targets: t2, alpha: 1, duration: 1200, delay: 700 });
+      this.time.delayedCall(3200, () => {
+        const t3 = this.add.text(W / 2, 830, `Punteggio finale: ${data.score}`, { fontFamily: FONT, fontSize: "40px", color: "#ffffff" }).setOrigin(0.5).setDepth(160).setStroke("#0b1636", 8).setAlpha(0);
+        this.tweens.add({ targets: t3, alpha: 1, duration: 600 });
+        button(this, W / 2, 1010, "RIGIOCA", () => { playMusic(musicStyleForLevel(MAX_LEVEL)); this.scene.start("game", { level: MAX_LEVEL, score: 0, lives: START_LIVES }); });
+        button(this, W / 2, 1140, "MENU", () => this.scene.start("menu"), 420, false).setDepth(170);
+      });
+    };
+    void deco; void underTree;
   }
 }
 
