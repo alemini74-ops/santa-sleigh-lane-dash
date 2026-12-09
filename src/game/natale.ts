@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+﻿import Phaser from "phaser";
 import bgUrl from "@/assets/game/bg.jpg";
 import bgForestUrl from "@/assets/game/bg_forest.jpg";
 import bgIceUrl from "@/assets/game/bg_ice.jpg";
@@ -6,6 +6,9 @@ import bgPolarUrl from "@/assets/game/bg_polar.jpg";
 import bgCastleUrl from "@/assets/game/bg_castle.jpg";
 import sleighUrl from "@/assets/game/sleigh.png";
 import giftUrl from "@/assets/game/gift.png";
+import santaUrl from "@/assets/game/santa.png";
+import santaFinaleUrl from "@/assets/game/santa-finale.png";
+import finaleMusicUrl from "@/assets/audio/finale-nor.wav";
 import starUrl from "@/assets/game/star.png";
 import snowmanUrl from "@/assets/game/snowman.png";
 import treeUrl from "@/assets/game/tree.png";
@@ -140,6 +143,9 @@ class Boot extends Phaser.Scene {
     this.load.image("bg", bgUrl); this.load.image("bg_forest", bgForestUrl); this.load.image("bg_ice", bgIceUrl);
     this.load.image("bg_polar", bgPolarUrl); this.load.image("bg_castle", bgCastleUrl);
     this.load.image("sleigh", sleighUrl); this.load.image("gift", giftUrl); this.load.image("star", starUrl);
+    this.load.image("santa", santaUrl);
+    this.load.image("santa-finale", santaFinaleUrl);
+    this.load.audio("finale-music", finaleMusicUrl);
     this.load.image("snowman", snowmanUrl); this.load.image("tree", treeUrl); this.load.image("log", logUrl); this.load.image("ice", iceUrl);
   }
   create() { makeTextures(this); applyAudioPrefs(); this.scene.start("menu"); }
@@ -232,7 +238,7 @@ class Records extends Phaser.Scene {
       const unlocked = isUnlocked(n, save.unlocked);
       const best = save.levelBest[n - 1] ?? 0;
       fitText(this.add.text(120, y, `${n}. ${getLevel(n).name}`, { fontFamily: BODY, fontSize: "27px", color: unlocked ? "#ffffff" : "#8fa3cc", fontStyle: "600" }).setDepth(160), 350);
-      fitText(this.add.text(600, y, unlocked ? String(best) : "—", { fontFamily: FONT, fontSize: "30px", color: GOLD }).setOrigin(1, 0).setDepth(160), 110);
+      fitText(this.add.text(600, y, unlocked ? String(best) : "â€”", { fontFamily: FONT, fontSize: "30px", color: GOLD }).setOrigin(1, 0).setDepth(160), 110);
     }
     button(this, W / 2, 1160, "INDIETRO", () => this.scene.start("menu"), 420, false);
   }
@@ -520,7 +526,12 @@ class Complete extends Phaser.Scene {
     this.tweens.addCounter({ from: 0, to: data.score, duration: 900, ease: "Cubic.out", onUpdate: (tw) => s.setText(String(Math.round(tw.getValue() ?? 0))) });
     this.add.text(W / 2, 745, `Livello ${data.level + 1} sbloccato!`, { fontFamily: BODY, fontSize: "32px", color: "#ffffff", fontStyle: "600" }).setOrigin(0.5).setDepth(160);
     this.add.particles(W / 2, 500, "spark", { speed: { min: 100, max: 320 }, lifespan: 900, scale: { start: 1.4, end: 0 }, blendMode: "ADD", frequency: 70, tint: [0xffd76a, 0xffffff] }).setDepth(155);
-    playMusic(0);
+    stopMusic();
+
+    this.sound.play("finale-music", {
+      loop: true,
+      volume: 0.55,
+    });
     button(this, W / 2, 1000, "CONTINUA", () => { playMusic(musicStyleForLevel(data.level + 1)); this.scene.start("game", { level: data.level + 1, score: data.score, lives: START_LIVES }); });
     button(this, W / 2, 1125, "MENU", () => this.scene.start("menu"), 420, false);
   }
@@ -541,7 +552,7 @@ class Over extends Phaser.Scene {
     this.add.text(W / 2, 545, "PUNTEGGIO", { fontFamily: BODY, fontSize: "28px", color: GOLD, fontStyle: "700" }).setOrigin(0.5).setDepth(160);
     const s = this.add.text(W / 2, 620, "0", { fontFamily: FONT, fontSize: "110px", color: "#ffffff" }).setOrigin(0.5).setDepth(160);
     this.tweens.addCounter({ from: 0, to: data.score, duration: 900, ease: "Cubic.out", onUpdate: (tw) => s.setText(String(Math.round(tw.getValue() ?? 0))) });
-    this.add.text(W / 2, 730, `Livello ${data.level}   ·   Record ${data.best}`, { fontFamily: BODY, fontSize: "32px", color: "#ffffff", fontStyle: "600" }).setOrigin(0.5).setDepth(160);
+    this.add.text(W / 2, 730, `Livello ${data.level}   Â·   Record ${data.best}`, { fontFamily: BODY, fontSize: "32px", color: "#ffffff", fontStyle: "600" }).setOrigin(0.5).setDepth(160);
     if (data.record) {
       const r = this.add.text(W / 2, 820, "NUOVO RECORD!", { fontFamily: FONT, fontSize: "54px", color: GOLD }).setOrigin(0.5).setStroke("#b3122a", 10).setDepth(160);
       this.tweens.add({ targets: r, scale: 1.12, duration: 500, yoyo: true, repeat: -1 });
@@ -553,170 +564,531 @@ class Over extends Phaser.Scene {
   }
 }
 
+
+/**
+ * NATALE EXPRESS — Finale (versione rivista)
+ *
+ * COME USARLO
+ * Sostituisci TUTTA la `class Finale extends Phaser.Scene { ... }` in
+ * src/game/natale.ts con questa (dalla riga "class Finale" fino alla sua
+ * parentesi graffa di chiusura). I vecchi metodi walkTo / lightBulb /
+ * magicTrail / firework / ensureCinematicTextures / drawSanta / heartPoints
+ * non servono più: qui dentro c'è già tutto.
+ *
+ * Usa solo cose che esistono già nel tuo file: W, H, OY, FONT, BODY, fitText,
+ * button, addSnow, sfx, stopMusic, playMusic, musicStyleForLevel, MAX_LEVEL,
+ * START_LIVES e le texture "glow", "spark", "santa-finale", "finale-music".
+ *
+ * Il testo "NØR" è scritto con l'escape \u00D8, così non dipende dalla
+ * codifica con cui salvi il file.
+ */
+/**
+ * NATALE EXPRESS — Finale (versione rivista)
+ *
+ * COME USARLO
+ * Sostituisci TUTTA la `class Finale extends Phaser.Scene { ... }` in
+ * src/game/natale.ts con questa (dalla riga "class Finale" fino alla sua
+ * parentesi graffa di chiusura). I vecchi metodi walkTo / lightBulb /
+ * magicTrail / firework / ensureCinematicTextures / drawSanta / heartPoints
+ * non servono più: qui dentro c'è già tutto.
+ *
+ * Usa solo cose che esistono già nel tuo file: W, H, OY, FONT, BODY, fitText,
+ * button, addSnow, sfx, stopMusic, playMusic, musicStyleForLevel, MAX_LEVEL,
+ * START_LIVES e le texture "glow", "spark", "santa-finale", "finale-music".
+ *
+ * Il testo "NØR" è scritto con l'escape \u00D8, così non dipende dalla
+ * codifica con cui salvi il file.
+ */
 class Finale extends Phaser.Scene {
   constructor() { super("finale"); }
-  create(data: { score: number }) {
-    this.cameras.main.setScroll(0, -OY);
-    setHorizon("castle");
-    addBackground(this, "castle", -OY);
-    const night = this.add.rectangle(W / 2, H / 2 - OY, W, H, 0x050a24, 0.55).setDepth(5);
-    addSnow(this, 50, -OY);
-    playMusic(3);
-    const T = this.textures;
-    if (!T.get("sleigh").has("santa")) {
-      T.get("sleigh").add("santa", 0, 360, 20, 440, 520);
-      T.get("sleigh").add("sleighLow", 0, 0, 400, 1024, 624);
-      T.get("gift").add("lid", 0, 60, 40, 700, 430);
-      T.get("gift").add("box", 0, 90, 400, 640, 380);
-    }
-    if (!T.exists("heart")) {
-      const g = this.add.graphics();
-      const heart = (cx: number, cy: number, s: number, c: number, a = 1) => {
-        g.fillStyle(c, a);
-        g.fillCircle(cx - 0.5 * s, cy - 0.25 * s, 0.56 * s); g.fillCircle(cx + 0.5 * s, cy - 0.25 * s, 0.56 * s);
-        g.fillTriangle(cx - 1.04 * s, cy - 0.05 * s, cx + 1.04 * s, cy - 0.05 * s, cx, cy + 1.15 * s);
-      };
-      heart(128, 118, 100, 0x8a0018); heart(124, 112, 94, 0xc8102e); heart(118, 104, 80, 0xe8283f); heart(110, 94, 58, 0xff5466, 0.8);
-      g.fillStyle(0xffffff, 0.75); g.fillEllipse(78, 70, 46, 26); g.fillStyle(0xffffff, 0.9); g.fillCircle(64, 66, 7);
-      g.generateTexture("heart", 256, 256); g.destroy();
-    }
-    const groundY = 1060;
 
-    // Giant tree with baubles and (unlit) lights
-    const tx = W * 0.6, tree = this.add.image(tx, groundY - 300, "tree").setScale(0.72).setDepth(20);
-    const top = tree.y - tree.displayHeight / 2;
-    const star = this.add.image(tx, top + 10, "star").setScale(0.17).setDepth(23).setTint(0x776633);
-    const starGlow = this.add.image(tx, top + 10, "glow").setBlendMode(Phaser.BlendModes.ADD).setScale(0).setDepth(22).setTint(0xffd76a);
-    const rnd = new Phaser.Math.RandomDataGenerator(["natale"]);
-    const deco: Phaser.GameObjects.Arc[] = [];
-    const bulbs: { b: Phaser.GameObjects.Arc; glow: Phaser.GameObjects.Image }[] = [];
-    for (let i = 0; i < 70; i++) {
-      const v = rnd.realInRange(0.12, 0.9), half = v * tree.displayWidth * 0.42;
-      const x = tx + rnd.realInRange(-half, half), y = top + v * tree.displayHeight * 0.85;
-      if (i % 3 === 0) {
-        const c = [0xd4142f, 0xf2c14e, 0xd8dde6][i % 9 === 0 ? 0 : i % 2 ? 1 : 2] ?? 0xd4142f;
-        const o = this.add.circle(x, y, 9, c).setStrokeStyle(2, 0xffffff, 0.5).setDepth(21); deco.push(o);
-      } else {
-        const b = this.add.circle(x, y, 4, 0x3a3a2a).setDepth(22);
-        const glow = this.add.image(x, y, "glow").setBlendMode(Phaser.BlendModes.ADD).setScale(0.25).setAlpha(0).setDepth(22)
-          .setTint([0xffd76a, 0xff6a6a, 0x9fd0ff, 0xa8ff9a][i % 4] ?? 0xffd76a);
-        bulbs.push({ b, glow });
-      }
+  create(data: { score?: number }) {
+    const score = Math.max(0, Math.floor(data?.score ?? 0));
+
+    const cam = this.cameras.main;
+    cam.setScroll(0, -OY);
+    cam.fadeIn(900, 7, 20, 47);
+
+    this.ensureHeartTexture();
+    this.buildSky();
+    this.buildGround();
+
+    // Neve: una dietro a Babbo Natale e una leggera davanti
+    addSnow(this, 60, -OY, 0, true);
+    addSnow(this, 150, -OY, 0, false);
+
+    // Scintille dorate che salgono dal basso, per tutta la scena
+    this.add.particles(0, H - OY + 20, "spark", {
+      x: { min: 0, max: W },
+      speedY: { min: -140, max: -50 },
+      speedX: { min: -14, max: 14 },
+      lifespan: 6000,
+      scale: { start: 0.9, end: 0 },
+      alpha: { start: 0.9, end: 0 },
+      tint: [0xffd76a, 0xffffff, 0xffb347],
+      blendMode: "ADD",
+      frequency: 240,
+    }).setDepth(90);
+
+    // Musica del finale (si ferma da sola quando la scena finisce)
+    stopMusic();
+    if (this.cache.audio.exists("finale-music")) {
+      this.sound.play("finale-music", { loop: true, volume: 0.55 });
     }
-    bulbs.sort((a, b) => b.b.y - a.b.y);
-    const underTree: Phaser.GameObjects.Image[] = [];
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.sound.stopByKey("finale-music");
+    });
 
-    // Scene 1: sleigh glides in and lands
-    const sx = 190, sy = groundY - 40;
-    const sleigh = this.add.image(-260, 260, "sleigh").setScale(0.42).setDepth(40).setAngle(-8);
-    const trail = this.add.particles(0, 0, "spark", { follow: sleigh, lifespan: 900, speed: { min: 20, max: 90 }, scale: { start: 1.4, end: 0 }, blendMode: "ADD", frequency: 35, tint: [0xffd76a, 0xffffff] }).setDepth(39);
-    this.tweens.add({ targets: sleigh, x: sx, duration: 3200, ease: "Sine.out" });
-    this.tweens.add({ targets: sleigh, y: sy, angle: 0, duration: 3200, ease: "Quad.inOut", onComplete: () => {
-      trail.stop(); this.cameras.main.shake(180, 0.003);
-      this.add.particles(sx, sy + 90, "flake", { speed: { min: 60, max: 200 }, angle: { min: 190, max: 350 }, lifespan: 700, scale: { start: 1.2, end: 0 }, quantity: 30, emitting: false }).setDepth(41).explode(30);
-      this.time.delayedCall(500, scene3);
-    } });
-    this.cameras.main.setZoom(1.04);
+    const { santa, heart, bob } = this.buildSantaAndHeart();
+    this.buildTitle(score);
+    this.buildButtons();
 
-    // Scene 3: Santa steps down, walks, unloads gifts, lights the tree
-    const santa = this.add.image(0, 0, "sleigh", "santa").setScale(0.42).setDepth(42).setVisible(false);
-    const scene3 = () => {
-      sleigh.setFrame("sleighLow"); sleigh.setPosition(sx, sy + 200 * 0.42);
-      santa.setPosition(sx + 29, sy - 97).setVisible(true);
-      this.tweens.add({ targets: santa, x: sx + 120, duration: 700, ease: "Sine.out" });
-      this.tweens.add({ targets: santa, y: sy - 160, duration: 330, ease: "Quad.out", yoyo: true, onComplete: () => {
-        santa.y = groundY - 110; sfx.click();
-        const walk = this.tweens.add({ targets: santa, y: santa.y - 10, angle: { from: -3, to: 3 }, duration: 260, yoyo: true, repeat: -1 });
-        this.tweens.add({ targets: santa, x: tx - 150, duration: 2200, ease: "Sine.inOut", onComplete: () => { walk.stop(); santa.setAngle(0); unload(); } });
-      } });
-    };
-    const unload = () => {
-      const tints = [0xffffff, 0x8fd18f, 0x8fb8ff, 0xffd76a];
-      tints.forEach((tint, i) => this.time.delayedCall(i * 600, () => {
-        const gft = this.add.image(santa.x, santa.y - 40, "gift").setScale(0.07).setTint(tint).setDepth(30);
-        this.tweens.add({ targets: santa, angle: 6, duration: 200, yoyo: true });
-        this.tweens.add({ targets: gft, x: tx - 110 + i * 70, y: groundY - 25 - (i % 2) * 10, scale: 0.09, duration: 520, ease: "Back.out", onComplete: () => sfx.gift() });
-        underTree.push(gft);
-      }));
-      this.time.delayedCall(2600, lightUp);
-    };
-    const lightUp = () => {
-      bulbs.forEach(({ b, glow }, i) => this.time.delayedCall(i * 45, () => {
-        b.setFillStyle(0xfff3c4); this.tweens.add({ targets: glow, alpha: 0.9, duration: 300 });
-        this.tweens.add({ targets: glow, alpha: 0.45, duration: 600 + (i % 5) * 120, yoyo: true, repeat: -1, delay: 300 });
-      }));
-      const t = bulbs.length * 45;
-      this.time.delayedCall(t, () => {
-        sfx.star(); star.clearTint();
-        this.tweens.add({ targets: starGlow, scale: 2.4, duration: 700, ease: "Back.out" });
-        this.tweens.add({ targets: night, alpha: 0.2, duration: 1500 });
-        const warm = this.add.image(tx, groundY - 260, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffb347).setAlpha(0).setScale(9).setDepth(19);
-        this.tweens.add({ targets: warm, alpha: 0.35, duration: 1500 });
+    // Dondolio dolce: Babbo Natale e il cuore si muovono insieme
+    this.tweens.add({
+      targets: bob,
+      v: 12,
+      duration: 2200,
+      delay: 2000,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.inOut",
+      onUpdate: () => {
+        santa.y = 480 - bob.v;
+        heart.y = 620 - bob.v;
+      },
+    });
+
+    // Fuochi d'artificio dietro a Babbo Natale
+    this.time.delayedCall(3000, () => {
+      this.launchFirework();
+      this.time.addEvent({
+        delay: 1300,
+        loop: true,
+        callback: () => {
+          this.launchFirework();
+          if (Math.random() < 0.35) this.time.delayedCall(250, () => this.launchFirework());
+        },
       });
-      this.time.delayedCall(t + 1800, specialGift);
-    };
+    });
+  }
 
-    // Scene 4: the special gift comes to the player and opens
-    const specialGift = () => {
-      const cx = W / 2, cy = 1000;
-      const dim = this.add.rectangle(W / 2, H / 2 - OY, W, H, 0x000000, 0).setDepth(100);
-      this.tweens.add({ targets: dim, alpha: 0.45, duration: 1400 });
-      this.tweens.add({ targets: santa, angle: -5, duration: 250, yoyo: true });
-      const box = this.add.image(santa.x, santa.y - 30, "gift", "box").setScale(0.08).setDepth(110);
-      const lid = this.add.image(santa.x, santa.y - 30 - 335 * 0.08, "gift", "lid").setScale(0.08).setDepth(112);
-      const S = 0.5, lidOff = -335 * S;
-      this.tweens.add({ targets: box, x: cx, y: cy, scale: S, duration: 2000, ease: "Sine.inOut" });
-      this.tweens.add({ targets: lid, x: cx, y: cy + lidOff, scale: S, duration: 2000, ease: "Sine.inOut", onComplete: () => {
-        this.tweens.add({ targets: [box, lid], angle: { from: -3, to: 3 }, duration: 90, yoyo: true, repeat: 5, onComplete: () => {
-          box.setAngle(0);
-          sfx.complete();
-          this.tweens.add({ targets: lid, x: cx + 260, y: lid.y - 260, angle: 40, alpha: 0, duration: 1100, ease: "Cubic.out" });
-          const light = this.add.image(cx, cy - 90, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd27a).setScale(0.5).setDepth(108);
-          this.tweens.add({ targets: light, scaleX: 5, scaleY: 7, alpha: 0.9, duration: 900, ease: "Sine.out" });
-          this.time.delayedCall(500, () => heartRise(cx, cy, light));
-        } });
-      } });
-    };
+  // ───────────────────────── Cielo e paesaggio ─────────────────────────
 
-    // Scene 5: the heart leaves the box and comes close to the player
-    const heartRise = (cx: number, cy: number, light: Phaser.GameObjects.Image) => {
-      const heartY = 560;
-      const halo = this.add.image(cx, cy - 40, "glow").setBlendMode(Phaser.BlendModes.ADD).setTint(0xff3355).setScale(1).setAlpha(0.8).setDepth(109);
-      const heart = this.add.image(cx, cy - 40, "heart").setScale(0.25).setDepth(109);
-      const sparks = this.add.particles(0, 0, "spark", { follow: heart, emitZone: { type: "random", source: new Phaser.Geom.Circle(0, 0, 170) } as unknown as Phaser.Types.GameObjects.Particles.EmitZoneData, lifespan: 1100, speed: { min: 10, max: 60 }, scale: { start: 1.3, end: 0 }, blendMode: "ADD", frequency: 30, tint: [0xffd76a, 0xffffff] }).setDepth(111);
-      this.tweens.add({ targets: [heart, halo], y: heartY, duration: 3200, ease: "Sine.inOut", onUpdate: () => { if (heart.y < cy - 150) heart.setDepth(115); halo.setDepth(heart.depth - 1); } });
-      this.tweens.add({ targets: heart, scale: 1.45, duration: 3200, ease: "Sine.inOut" });
-      this.tweens.add({ targets: halo, scale: 7, alpha: 0.55, duration: 3200, ease: "Sine.inOut", onComplete: () => {
-        this.tweens.add({ targets: light, alpha: 0.35, duration: 1200 });
-        // Gentle living heartbeat: two soft beats then a rest
-        const beat = () => {
-          this.tweens.chain({ targets: heart, tweens: [
-            { scale: 1.58, duration: 160, ease: "Sine.out" }, { scale: 1.45, duration: 200, ease: "Sine.in" },
-            { scale: 1.55, duration: 150, ease: "Sine.out" }, { scale: 1.45, duration: 380, ease: "Sine.in" },
-          ] });
-          this.tweens.add({ targets: halo, alpha: 0.8, duration: 200, yoyo: true });
-        };
-        beat(); this.time.addEvent({ delay: 1300, loop: true, callback: beat });
-        sparks.setDepth(116);
-        message();
-      } });
-    };
+  private buildSky() {
+    const top = -OY;
 
-    // Scene 6: final message
-    const message = () => {
-      this.children.list.forEach((o) => { if (o instanceof Phaser.GameObjects.Image && o.frame.name === "box") this.tweens.add({ targets: o, alpha: 0, y: o.y + 80, duration: 1500, delay: 2500 }); });
-      const t1 = this.add.text(W / 2, 180, "BUON NATALE!", { fontFamily: FONT, fontSize: "80px", color: GOLD, align: "center" }).setOrigin(0.5).setStroke("#b3122a", 14).setDepth(160).setAlpha(0).setScale(0.8);
-      const t2 = this.add.text(W / 2, 290, "La magia più bella\nè quella che si regala.", { fontFamily: BODY, fontSize: "36px", color: "#ffffff", align: "center", fontStyle: "600" }).setOrigin(0.5).setDepth(160).setAlpha(0).setShadow(0, 3, "#000000", 8, true, true);
-      this.tweens.add({ targets: t1, alpha: 1, scale: 1, duration: 900, ease: "Back.out" });
-      this.tweens.add({ targets: t2, alpha: 1, duration: 1200, delay: 700 });
-      this.time.delayedCall(3200, () => {
-        const t3 = this.add.text(W / 2, 830, `Punteggio finale: ${data.score}`, { fontFamily: FONT, fontSize: "40px", color: "#ffffff" }).setOrigin(0.5).setDepth(160).setStroke("#0b1636", 8).setAlpha(0);
-        this.tweens.add({ targets: t3, alpha: 1, duration: 600 });
-        button(this, W / 2, 1010, "RIGIOCA", () => { playMusic(musicStyleForLevel(MAX_LEVEL)); this.scene.start("game", { level: MAX_LEVEL, score: 0, lives: START_LIVES }); });
-        button(this, W / 2, 1140, "MENU", () => this.scene.start("menu"), 420, false).setDepth(170);
+    // Gradiente notte: blu profondo in alto, più chiaro verso l'orizzonte
+    const sky = this.add.graphics().setDepth(-20);
+    sky.fillGradientStyle(0x030a1f, 0x030a1f, 0x1d3f82, 0x1d3f82, 1);
+    sky.fillRect(0, top, W, H);
+
+    // Stelle che brillano
+    for (let i = 0; i < 90; i++) {
+      const star = this.add.image(
+        Phaser.Math.Between(0, W),
+        Phaser.Math.Between(top, top + Math.floor(H * 0.7)),
+        "spark",
+      )
+        .setDepth(-15)
+        .setScale(Phaser.Math.FloatBetween(0.25, 0.8))
+        .setAlpha(Phaser.Math.FloatBetween(0.4, 0.95));
+      this.tweens.add({
+        targets: star,
+        alpha: Phaser.Math.FloatBetween(0.08, 0.3),
+        duration: Phaser.Math.Between(900, 2600),
+        delay: Phaser.Math.Between(0, 2000),
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.inOut",
       });
-    };
-    void deco; void underTree;
+    }
+
+    // Aurora boreale: grandi bagliori colorati che ondeggiano
+    const auroras: [number, number, number][] = [
+      [0x5dffc0, 260, 0.24],
+      [0x8a7dff, 380, 0.2],
+      [0x3fd0ff, 200, 0.16],
+    ];
+    auroras.forEach(([tint, y, alpha], i) => {
+      const a = this.add.image(W / 2 + (i - 1) * 90, y, "glow")
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(tint)
+        .setScale(8, 2.2)
+        .setAlpha(alpha)
+        .setAngle(-8 + i * 6)
+        .setDepth(-13);
+      this.tweens.add({
+        targets: a,
+        x: a.x + 70,
+        alpha: alpha * 0.55,
+        duration: 7000 + i * 1500,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.inOut",
+      });
+    });
+
+    // Luna con alone e due crateri
+    this.add.image(590, 170, "glow")
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(0xcfe3ff)
+      .setScale(3.2)
+      .setAlpha(0.5)
+      .setDepth(-12);
+    this.add.circle(590, 170, 44, 0xfff6dc).setDepth(-11);
+    this.add.circle(576, 160, 9, 0xe6dcc0, 0.6).setDepth(-10);
+    this.add.circle(604, 184, 6, 0xe6dcc0, 0.6).setDepth(-10);
+  }
+
+  private buildGround() {
+    // Colline innevate in fondo; il rettangolo sotto copre anche i telefoni alti
+    const g = this.add.graphics().setDepth(-8);
+    g.fillStyle(0x112650, 1);
+    g.fillEllipse(W * 0.2, 1190, 900, 360);
+    g.fillStyle(0x183266, 1);
+    g.fillEllipse(W * 0.85, 1215, 800, 300);
+    g.fillRect(0, 1235, W, H);
+
+    // Collina di neve DAVANTI a Babbo Natale: nasconde il bordo tagliato
+    // dell'immagine e fa da palco per titolo e pulsanti.
+    const snow = this.add.graphics().setDepth(105);
+    snow.fillStyle(0x4f78c4, 1);
+    snow.fillEllipse(W / 2, 942, 1380, 520); // bordo chiaro, si vede solo in cima
+    snow.fillStyle(0x24468a, 1);
+    snow.fillEllipse(W / 2, 950, 1400, 520);
+    snow.fillRect(0, 1150, W, H);
+  }
+
+  // ───────────────────────── Babbo Natale e cuore ─────────────────────────
+
+  private buildSantaAndHeart() {
+    const cy = 500;
+
+    // Alone caldo dietro a Babbo Natale
+    const halo = this.add.image(W / 2, cy, "glow")
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(0xffc860)
+      .setScale(0)
+      .setAlpha(0)
+      .setDepth(30);
+    this.tweens.add({
+      targets: halo,
+      scale: 6.5,
+      alpha: 0.5,
+      duration: 2000,
+      delay: 300,
+      ease: "Sine.out",
+      onComplete: () => {
+        this.tweens.add({
+          targets: halo,
+          scale: 7.2,
+          alpha: 0.38,
+          duration: 2400,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.inOut",
+        });
+      },
+    });
+
+    // Raggi di luce che ruotano lentamente
+    const rays = this.add.graphics({ x: W / 2, y: cy })
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(31)
+      .setAlpha(0);
+    rays.fillStyle(0xffd76a, 1);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const r = 1100;
+      rays.fillTriangle(
+        0, 0,
+        Math.cos(a - 0.08) * r, Math.sin(a - 0.08) * r,
+        Math.cos(a + 0.08) * r, Math.sin(a + 0.08) * r,
+      );
+    }
+    this.tweens.add({ targets: rays, alpha: 0.06, duration: 2500, delay: 800 });
+    this.tweens.add({ targets: rays, angle: 360, duration: 90000, repeat: -1 });
+
+    // Babbo Natale entra con dissolvenza
+    const santa = this.add.image(W / 2, cy, "santa-finale")
+      .setDepth(100)
+      .setAlpha(0);
+    santa.setScale(520 / santa.width);
+    this.tweens.add({
+      targets: santa,
+      alpha: 1,
+      y: 480,
+      duration: 1600,
+      delay: 400,
+      ease: "Sine.out",
+    });
+
+    // Cuore dorato tra le mani, con alone che pulsa
+    const heart = this.add.container(W / 2, 620)
+      .setDepth(120)
+      .setScale(0.04)
+      .setAlpha(0);
+    const heartGlow = this.add.image(0, 0, "glow")
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(0xffd36a)
+      .setScale(3.2)
+      .setAlpha(0.55);
+    const heartSprite = this.add.image(0, 0, "xmas-heart");
+    heart.add([heartGlow, heartSprite]);
+
+    this.time.delayedCall(2300, () => {
+      sfx.complete();
+      this.burst(W / 2, 620, 40, 120, 340, undefined, 172);
+      this.tweens.add({
+        targets: heart,
+        scale: 1.05,
+        alpha: 1,
+        duration: 1500,
+        ease: "Back.out",
+        onComplete: () => {
+          this.tweens.add({
+            targets: heart,
+            scale: 1.16,
+            duration: 850,
+            yoyo: true,
+            repeat: -1,
+            ease: "Sine.inOut",
+          });
+          this.tweens.add({
+            targets: heartGlow,
+            alpha: 0.25,
+            duration: 850,
+            yoyo: true,
+            repeat: -1,
+            ease: "Sine.inOut",
+          });
+          // Piccole scintille che escono dal cuore
+          this.time.addEvent({
+            delay: 1100,
+            loop: true,
+            callback: () => this.burst(heart.x, heart.y, 10, 60, 170, undefined, 172),
+          });
+        },
+      });
+    });
+
+    return { santa, heart, bob: { v: 0 } };
+  }
+
+  // ───────────────────────── Titolo, messaggio, punteggio ─────────────────────────
+
+  private buildTitle(score: number) {
+    // Alone dorato dietro al marchio
+    const titleGlow = this.add.image(W / 2, 830, "glow")
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(0xffd76a)
+      .setScale(5, 1.2)
+      .setAlpha(0)
+      .setDepth(190);
+
+    const brand = this.add.text(W / 2, 830, "N\u00D8R STUDIO", {
+      fontFamily: FONT,
+      fontSize: "52px",
+      color: "#ffd76a",
+      align: "center",
+    })
+      .setOrigin(0.5)
+      .setDepth(195)
+      .setAlpha(0)
+      .setStroke("#7a4a00", 8)
+      .setShadow(0, 6, "#000000aa", 8, true, true);
+    fitText(brand, W - 80);
+    const brandScale = brand.scaleX;
+    brand.setScale(brandScale * 0.7);
+
+    this.tweens.add({
+      targets: brand,
+      alpha: 1,
+      scale: brandScale,
+      duration: 900,
+      delay: 4300,
+      ease: "Back.out",
+    });
+    this.tweens.add({ targets: titleGlow, alpha: 0.3, duration: 1200, delay: 4300 });
+
+    // Frase finale, tutta in italiano
+    const message = this.add.text(W / 2, 908, "La magia del Natale vive nel cuore di tutti!", {
+      fontFamily: BODY,
+      fontSize: "28px",
+      color: "#ffffff",
+      align: "center",
+    })
+      .setOrigin(0.5)
+      .setDepth(195)
+      .setAlpha(0)
+      .setShadow(0, 3, "#000000aa", 6, true, true);
+    fitText(message, W - 70);
+    this.tweens.add({
+      targets: message,
+      alpha: 1,
+      y: 892,
+      duration: 1000,
+      delay: 5000,
+      ease: "Sine.out",
+    });
+
+    // Punteggio finale che sale contando
+    const scoreText = this.add.text(W / 2, 950, "PUNTEGGIO: 0", {
+      fontFamily: FONT,
+      fontSize: "34px",
+      color: "#ffffff",
+      align: "center",
+    })
+      .setOrigin(0.5)
+      .setDepth(195)
+      .setAlpha(0)
+      .setStroke("#0a1030", 6);
+    fitText(scoreText, W - 100);
+    const counter = { v: 0 };
+    this.tweens.add({ targets: scoreText, alpha: 1, duration: 600, delay: 5600 });
+    this.tweens.add({
+      targets: counter,
+      v: score,
+      duration: 1600,
+      delay: 5600,
+      ease: "Cubic.out",
+      onUpdate: () => {
+        scoreText.setText(`PUNTEGGIO: ${Math.round(counter.v).toLocaleString("it-IT")}`);
+      },
+    });
+  }
+
+  private buildButtons() {
+    this.time.delayedCall(6400, () => {
+      button(this, W / 2, 1040, "RIGIOCA", () => {
+        playMusic(musicStyleForLevel(MAX_LEVEL));
+        this.scene.start("game", {
+          level: MAX_LEVEL,
+          score: 0,
+          lives: START_LIVES,
+        });
+      });
+
+      button(this, W / 2, 1160, "MENU", () => {
+        this.scene.start("menu");
+      }, 420, false);
+    });
+  }
+
+  // ───────────────────────── Effetti ─────────────────────────
+
+  /** Esplosione di scintille. */
+  private burst(
+    x: number,
+    y: number,
+    count: number,
+    minSpeed = 80,
+    maxSpeed = 280,
+    tints: number[] = [0xffd76a, 0xffffff, 0xff5a7a, 0x9dffc8],
+    depth = 172,
+  ) {
+    const e = this.add.particles(x, y, "spark", {
+      speed: { min: minSpeed, max: maxSpeed },
+      angle: { min: 0, max: 360 },
+      lifespan: 1000,
+      gravityY: 120,
+      scale: { start: 1.8, end: 0 },
+      alpha: { start: 1, end: 0 },
+      blendMode: "ADD",
+      frequency: -1,
+      tint: tints,
+    }).setDepth(depth);
+    e.explode(count);
+    this.time.delayedCall(1300, () => e.destroy());
+  }
+
+  /** Un razzo sale dal basso e scoppia nel cielo, dietro a Babbo Natale. */
+  private launchFirework() {
+    const palettes = [
+      [0xffd76a, 0xffffff, 0xffb347],
+      [0xff5a7a, 0xffffff, 0xff9db0],
+      [0x9dffc8, 0xffffff, 0x5dffc0],
+      [0x8ab4ff, 0xffffff, 0xc7b8ff],
+    ];
+    const palette = Phaser.Utils.Array.GetRandom(palettes) as number[];
+
+    // Ai lati di Babbo Natale, così si vedono bene
+    const left = Math.random() < 0.5;
+    const x = left ? Phaser.Math.Between(50, 170) : Phaser.Math.Between(550, 670);
+    const y = Phaser.Math.Between(120, 480);
+
+    const rocket = this.add.image(x, 900, "spark")
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(palette[0] as number)
+      .setScale(1.2)
+      .setDepth(159);
+
+    this.tweens.add({
+      targets: rocket,
+      y,
+      duration: 650,
+      ease: "Cubic.out",
+      onUpdate: () => {
+        const t = this.add.image(rocket.x, rocket.y, "spark")
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setTint(palette[0] as number)
+          .setScale(0.7)
+          .setDepth(159);
+        this.tweens.add({
+          targets: t,
+          alpha: 0,
+          scale: 0.1,
+          duration: 350,
+          onComplete: () => t.destroy(),
+        });
+      },
+      onComplete: () => {
+        rocket.destroy();
+        this.burst(x, y, 36, 90, 300, palette, 160);
+        const flash = this.add.image(x, y, "glow")
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setTint(palette[0] as number)
+          .setScale(3)
+          .setAlpha(0.6)
+          .setDepth(158);
+        this.tweens.add({
+          targets: flash,
+          alpha: 0,
+          scale: 4.5,
+          duration: 500,
+          onComplete: () => flash.destroy(),
+        });
+      },
+    });
+  }
+
+  // ───────────────────────── Texture ─────────────────────────
+
+  /** Crea il cuore dorato solo se non esiste già. */
+  private ensureHeartTexture() {
+    if (this.textures.exists("xmas-heart")) return;
+    const g = this.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0xffb000, 1);
+    g.fillPoints(this.heartShape(150, 134, 8.2), true);
+    g.fillStyle(0xffd76a, 1);
+    g.fillPoints(this.heartShape(150, 134, 7.5), true);
+    g.fillStyle(0xfff6d0, 0.9);
+    g.fillPoints(this.heartShape(146, 120, 3.2), true);
+    g.fillStyle(0xffffff, 0.7);
+    g.fillEllipse(104, 96, 36, 16);
+    g.generateTexture("xmas-heart", 300, 280);
+    g.destroy();
+  }
+
+  private heartShape(cx: number, cy: number, s: number) {
+    const pts: Phaser.Types.Math.Vector2Like[] = [];
+    for (let i = 0; i <= 96; i++) {
+      const t = (i / 96) * Math.PI * 2;
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      pts.push({ x: cx + x * s, y: cy - y * s });
+    }
+    return pts;
   }
 }
 
