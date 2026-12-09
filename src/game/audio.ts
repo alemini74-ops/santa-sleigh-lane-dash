@@ -8,7 +8,7 @@ let musicOn = true, sfxOn = true;
 let schedTimer: number | null = null;
 let style = 1, nextTime = 0, step = 0;
 
-const MUSIC_VOL = 0.5, SFX_VOL = 0.7;
+const MUSIC_VOL = 0.35, SFX_VOL = 0.45;
 
 export function initAudio() {
   if (typeof window === "undefined") return;
@@ -97,7 +97,7 @@ function scheduleStep(t: number, s: number, sixteenth: number, carol: Carol, tra
   const note = melodyAtStep(carol, s);
   if (note && note.pitch > 0) {
     const duration = note.beats * sixteenth * 4;
-    voice(midi(note.pitch), t, duration * 0.92, 0.11, 2200);
+    voice(midi(note.pitch), t, duration * 0.85, 0.085, 2000);
     tone(musicBus, midi(note.pitch + 12), t, Math.min(duration, 0.5), "sine", 0.03);
   }
   const barSteps = carol.beatsPerBar * 4;
@@ -109,12 +109,11 @@ function scheduleStep(t: number, s: number, sixteenth: number, carol: Carol, tra
     if (pos === 0) {
       tone(musicBus, midi(36 + ch[0]), t, beatLen * 1.8, "sine", 0.16);
       tone(musicBus, midi(48 + ch[0]), t, beatLen * 1.2, "triangle", 0.05);
-      ch.forEach((pc) => voice(midi(60 + pc - (pc > 7 ? 12 : 0)), t, sixteenth * barSteps * 0.95, 0.025, 900, 0.15));
-    } else tone(musicBus, midi(43 + ch[2] - (ch[2] > 5 ? 12 : 0)), t, beatLen * 0.9, "sine", 0.1);
+      ch.slice(0, 2).forEach((pc) => voice(midi(60 + pc - (pc > 7 ? 12 : 0)), t, sixteenth * barSteps * 0.75, 0.015, 750, 0.15));    } else tone(musicBus, midi(43 + ch[2] - (ch[2] > 5 ? 12 : 0)), t, beatLen * 0.9, "sine", 0.1);
   }
   // Sleigh bells on the beat (lighter for Silent Night).
-  if (track !== 3 && pos % 4 === 0) bell(t, 0.05);
-  if (track !== 3 && pos % 4 === 2) bell(t, 0.025);
+  if (track !== 3 && pos % 4 === 0) bell(t, 0.025);
+  if (track !== 3 && pos % 4 === 2) bell(t, 0.01);
 }
 
 export function playMusic(newStyle: number) {
@@ -127,10 +126,16 @@ export function playMusic(newStyle: number) {
   if (!carol) return;
   const bpm = newStyle === 0 ? 108 : carol.bpm;
   const sixteenth = 60 / bpm / 4;
+  console.log("AUDIO TEST", {
+    bpm,
+    currentTime: ctx.currentTime,
+    sampleRate: ctx.sampleRate,
+    state: ctx.state
+  });
   nextTime = ctx.currentTime + 0.1; step = 0;
   schedTimer = window.setInterval(() => {
     if (!ctx) return;
-    while (nextTime < ctx.currentTime + 0.25) { scheduleStep(nextTime, step, sixteenth, carol, newStyle); nextTime += sixteenth; step++; }
+    while (nextTime < ctx.currentTime + 0.15) { scheduleStep(nextTime, step, sixteenth, carol, newStyle); nextTime += sixteenth; step++; }
   }, 60);
 }
 export function stopMusic() { if (schedTimer !== null) { clearInterval(schedTimer); schedTimer = null; } }
