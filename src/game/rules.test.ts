@@ -40,6 +40,12 @@ describe("rules", () => {
     expect(unlockAfter(1, 1)).toBe(2); expect(unlockAfter(2, 7)).toBe(7); expect(unlockAfter(10, 10)).toBe(10);
     expect(isUnlocked(3, 2)).toBe(false); expect(isUnlocked(2, 2)).toBe(true);
   });
+  it("new player has only level 1; level 10 opens only after level 9", () => {
+    expect(parseSave(null).unlocked).toBe(1);
+    expect(isUnlocked(2, 1)).toBe(false);
+    expect(isUnlocked(10, 9)).toBe(false);
+    expect(isUnlocked(10, unlockAfter(9, 9))).toBe(true);
+  });
   it("save survives reload and migrates old record", () => {
     const s = parseSave(JSON.stringify({ best: 900, unlocked: 4, music: false, sfx: true }), "1200");
     expect(s.best).toBe(1200); expect(s.unlocked).toBe(4); expect(s.music).toBe(false); expect(s.sfx).toBe(true);

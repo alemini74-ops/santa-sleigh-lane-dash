@@ -205,16 +205,16 @@ class Levels extends Phaser.Scene {
       const x = W / 2 + (col - 0.5) * 300, y = 300 + row * 165;
       const def = getLevel(n);
       if (isUnlocked(n, save.unlocked)) {
-        const b = button(this, x, y, `LIVELLO ${n}`, () => { playMusic(musicStyleForLevel(n)); this.scene.start("game", { level: n, score: 0, lives: START_LIVES }); }, 280, n === save.unlocked, 110, 38);
+        const b = button(this, x, y, `LIVELLO ${n}`, () => { playMusic(musicStyleForLevel(n)); this.scene.start("game", { level: n, score: 0, lives: START_LIVES }); }, 280, n === save.unlocked || n === MAX_LEVEL, 110, 38);
       const sub = fitText(this.add.text(0, 66, def.name, { fontFamily: BODY, fontSize: "19px", color: "#cfe0ff", fontStyle: "600" }).setOrigin(0.5, 0), 270);
         b.add(sub);
       } else {
         const c = this.add.container(x, y).setDepth(200).setAlpha(0.55);
         const g = this.add.graphics();
-        g.fillStyle(0x0b1636, 0.9); g.fillRoundedRect(-140, -55, 280, 110, 55);
-        g.lineStyle(4, 0x4a5a80, 1); g.strokeRoundedRect(-140, -55, 280, 110, 55);
-        const t = this.add.text(0, -12, `LIVELLO ${n}`, { fontFamily: FONT, fontSize: "34px", color: "#8fa3cc" }).setOrigin(0.5);
-        c.add([g, t, padlock(this, 0, 26)]);
+        g.fillStyle(0x3a3d44, 0.92); g.fillRoundedRect(-140, -55, 280, 110, 55);
+        g.lineStyle(4, 0x6b6f78, 1); g.strokeRoundedRect(-140, -55, 280, 110, 55);
+        const t = this.add.text(0, -12, `LIVELLO ${n}`, { fontFamily: FONT, fontSize: "34px", color: "#a3a7ae" }).setOrigin(0.5);
+        c.add([g, t, padlock(this, 0, 26).setScale(0.7)]);
       }
     }
     button(this, W / 2, 1190, "INDIETRO", () => this.scene.start("menu"), 420, false);
@@ -318,7 +318,6 @@ class Game extends Phaser.Scene {
 
     this.banner(`LIVELLO ${def.n}`);
     if (def.storm > 0) this.time.delayedCall(1400, () => { if (!this.over && !this.paused) { sfx.warning(); this.banner("ATTENZIONE: BUFERA IN ARRIVO!", 56); } });
-    (window as unknown as { __game: unknown }).__game = this;
   }
 
   autoPause() { if (!this.paused && !this.over) this.togglePause(); }
@@ -1081,12 +1080,12 @@ class Finale extends Phaser.Scene {
   }
 
   private heartShape(cx: number, cy: number, s: number) {
-    const pts: Phaser.Types.Math.Vector2Like[] = [];
+    const pts: Phaser.Math.Vector2[] = [];
     for (let i = 0; i <= 96; i++) {
       const t = (i / 96) * Math.PI * 2;
       const x = 16 * Math.pow(Math.sin(t), 3);
       const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-      pts.push({ x: cx + x * s, y: cy - y * s });
+      pts.push(new Phaser.Math.Vector2(cx + x * s, cy - y * s));
     }
     return pts;
   }
