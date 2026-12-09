@@ -50,17 +50,17 @@ export const isUnlocked = (n: number, unlocked: number) => n >= 1 && n <= Math.m
 export const unlockAfter = (completed: number, unlocked: number) => Math.min(MAX_LEVEL, Math.max(unlocked, completed + 1));
 
 // ---- Save data (device storage) ----
-export interface SaveData { best: number; unlocked: number; levelBest: number[]; music: boolean; sfx: boolean; }
+export interface SaveData { best: number; bestName: string; unlocked: number; levelBest: number[]; music: boolean; sfx: boolean; }
 export const SAVE_KEY = "natale-express-save-v2";
 export const LEGACY_BEST_KEY = "natale-express-best";
-export const defaultSave = (): SaveData => ({ best: 0, unlocked: 1, levelBest: Array(MAX_LEVEL).fill(0), music: true, sfx: true });
+export const defaultSave = (): SaveData => ({ best: 0, bestName: "", unlocked: 1, levelBest: Array(MAX_LEVEL).fill(0), music: true, sfx: true });
 
 export function parseSave(raw: string | null, legacyBest?: string | null): SaveData {
   const d = defaultSave();
   if (raw) {
     try {
       const j = JSON.parse(raw) as Partial<SaveData>;
-      if (typeof j.best === "number") d.best = j.best;
+      if (typeof j.best === "number") d.best = j.best; if (typeof j.bestName === "string") d.bestName = j.bestName.slice(0, 12);
       if (typeof j.unlocked === "number") d.unlocked = Math.min(MAX_LEVEL, Math.max(1, Math.floor(j.unlocked)));
       if (Array.isArray(j.levelBest)) d.levelBest = d.levelBest.map((_, i) => Number(j.levelBest?.[i]) || 0);
       if (typeof j.music === "boolean") d.music = j.music;

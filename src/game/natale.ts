@@ -1,4 +1,4 @@
-﻿import Phaser from "phaser";
+import Phaser from "phaser";
 import bgUrl from "@/assets/game/bg.jpg";
 import bgForestUrl from "@/assets/game/bg_forest.jpg";
 import bgIceUrl from "@/assets/game/bg_ice.jpg";
@@ -133,6 +133,50 @@ function padlock(scene: Phaser.Scene, x: number, y: number) {
   return g;
 }
 
+/** Finestra per scrivere il proprio nome quando si fa un nuovo record. */
+function askName(title: string, initial: string, done: (name: string) => void) {
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(5,10,36,0.75);font-family:Fredoka,system-ui,sans-serif;";
+  const box = document.createElement("div");
+  box.style.cssText = "background:#0b1636;border:3px solid #ffd76a;border-radius:24px;padding:24px;width:min(86vw,360px);text-align:center;color:#ffffff;";
+  const h = document.createElement("div");
+  h.textContent = title;
+  h.style.cssText = "font-size:28px;font-weight:700;color:#ffd76a;margin-bottom:6px;";
+  const sub = document.createElement("div");
+  sub.textContent = "Scrivi il tuo nome";
+  sub.style.cssText = "font-size:18px;margin-bottom:14px;";
+  const input = document.createElement("input");
+  input.maxLength = 12;
+  input.value = initial;
+  input.placeholder = "Il tuo nome";
+  input.style.cssText = "width:100%;box-sizing:border-box;font-size:22px;padding:12px;border-radius:14px;border:2px solid #4a5a80;text-align:center;";
+  const ok = document.createElement("button");
+  ok.textContent = "SALVA";
+  ok.style.cssText = "margin-top:16px;width:100%;font-size:22px;font-weight:700;padding:12px;border:0;border-radius:999px;background:#d7263d;color:#ffffff;cursor:pointer;";
+  let closed = false;
+  const finish = () => {
+    if (closed) return;
+    closed = true;
+    const v = input.value.trim().slice(0, 12) || "Anonimo";
+    ov.remove();
+    done(v);
+  };
+  ok.onclick = finish;
+  input.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") finish(); };
+  box.append(h, sub, input, ok);
+  ov.append(box);
+  document.body.append(ov);
+  setTimeout(() => input.focus(), 60);
+}
+
+function askRecordName() {
+  let last = "";
+  try { last = localStorage.getItem("natale-express-name") ?? ""; } catch { /* private mode */ }
+  askName("NUOVO RECORD!", last, (n) => {
+    try { localStorage.setItem("natale-express-name", n); } catch { /* private mode */ }
+    updateSave({ bestName: n });
+  });
+}
 function applyAudioPrefs() { const s = loadSave(); setMusicOn(s.music); setSfxOn(s.sfx); }
 
 class Boot extends Phaser.Scene {
@@ -161,7 +205,7 @@ class Menu extends Phaser.Scene {
     addSnow(this, 50, -OY);
     title(this, 190);
     const save = loadSave();
-    this.add.text(W / 2, 430, `RECORD  ${save.best}`, { fontFamily: FONT, fontSize: "40px", color: GOLD }).setOrigin(0.5).setStroke("#0b1636", 10).setDepth(100);
+    this.add.text(W / 2, 430, `RECORD  ${save.best}${save.bestName ? "  " + save.bestName.toUpperCase() : ""}`, { fontFamily: FONT, fontSize: "40px", color: GOLD }).setOrigin(0.5).setStroke("#0b1636", 10).setDepth(100);
     const s = this.add.image(W / 2, 650, "sleigh").setScale(0.4).setDepth(60);
     this.tweens.add({ targets: s, y: 630, angle: 2, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     // music starts on the first touch (browser gesture rule)
@@ -232,13 +276,13 @@ class Records extends Phaser.Scene {
     this.add.text(W / 2, 150, "RECORD", { fontFamily: FONT, fontSize: "84px", color: GOLD }).setOrigin(0.5).setStroke("#b3122a", 14).setShadow(0, 8, "#00000099", 10, true, true).setDepth(100);
     const save = loadSave();
     panel(this, 240, 830);
-    this.add.text(W / 2, 300, `PUNTEGGIO MIGLIORE: ${save.best}`, { fontFamily: FONT, fontSize: "36px", color: "#ffffff" }).setOrigin(0.5).setDepth(160);
+    this.add.text(W / 2, 300, `MIGLIORE: ${save.best}${save.bestName ? "  " + save.bestName : ""}`, { fontFamily: FONT, fontSize: "36px", color: "#ffffff" }).setOrigin(0.5).setDepth(160);
     for (let n = 1; n <= MAX_LEVEL; n++) {
       const y = 380 + (n - 1) * 66;
       const unlocked = isUnlocked(n, save.unlocked);
       const best = save.levelBest[n - 1] ?? 0;
       fitText(this.add.text(120, y, `${n}. ${getLevel(n).name}`, { fontFamily: BODY, fontSize: "27px", color: unlocked ? "#ffffff" : "#8fa3cc", fontStyle: "600" }).setDepth(160), 350);
-      fitText(this.add.text(600, y, unlocked ? String(best) : "â€”", { fontFamily: FONT, fontSize: "30px", color: GOLD }).setOrigin(1, 0).setDepth(160), 110);
+      fitText(this.add.text(600, y, unlocked ? String(best) : "-", { fontFamily: FONT, fontSize: "30px", color: GOLD }).setOrigin(1, 0).setDepth(160), 110);
     }
     button(this, W / 2, 1160, "INDIETRO", () => this.scene.start("menu"), 420, false);
   }
@@ -415,7 +459,7 @@ class Game extends Phaser.Scene {
     this.over = true; stopMusic(); sfx.over();
     const save = loadSave();
     const record = this.score > save.best;
-    updateSave({ best: Math.max(save.best, this.score) });
+    updateSave({ best: Math.max(save.best, this.score), bestName: record ? "" : save.bestName });
     this.tweens.add({ targets: this.player, angle: 25, alpha: 0.4, duration: 500 });
     this.time.delayedCall(700, () => this.scene.start("over", { score: this.score, best: Math.max(save.best, this.score), record, level: this.level }));
   }
@@ -424,9 +468,9 @@ class Game extends Phaser.Scene {
     this.over = true; stopMusic(); sfx.complete();
     const save = loadSave();
     const lb = [...save.levelBest]; lb[this.level - 1] = Math.max(lb[this.level - 1] ?? 0, this.score);
-    updateSave({ unlocked: unlockAfter(this.level, save.unlocked), levelBest: lb, best: Math.max(save.best, this.score) });
+    const record = this.score > save.best; updateSave({ unlocked: unlockAfter(this.level, save.unlocked), levelBest: lb, best: Math.max(save.best, this.score), bestName: record ? "" : save.bestName });
     this.tweens.add({ targets: this.player, y: PLAYER_Y - 160, duration: 700, ease: "Cubic.out" });
-    this.time.delayedCall(800, () => this.scene.start(this.level >= MAX_LEVEL ? "finale" : "complete", { score: this.score, level: this.level }));
+    this.time.delayedCall(800, () => this.scene.start(this.level >= MAX_LEVEL ? "finale" : "complete", { score: this.score, level: this.level, record }));
   }
 
   drawRoad() {
@@ -512,7 +556,7 @@ class Game extends Phaser.Scene {
 
 class Complete extends Phaser.Scene {
   constructor() { super("complete"); }
-  create(data: { score: number; level: number }) {
+  create(data: { score: number; level: number; record?: boolean }) { if (data.record) this.time.delayedCall(1300, askRecordName);
     this.cameras.main.setScroll(0, -OY);
     const def = getLevel(data.level);
     setHorizon(def.theme);
@@ -539,7 +583,7 @@ class Complete extends Phaser.Scene {
 
 class Over extends Phaser.Scene {
   constructor() { super("over"); }
-  create(data: { score: number; best: number; record: boolean; level: number }) {
+  create(data: { score: number; best: number; record: boolean; level: number }) { if (data.record) this.time.delayedCall(1000, askRecordName);
     this.cameras.main.setScroll(0, -OY);
     const def = getLevel(data.level);
     setHorizon(def.theme);
@@ -552,7 +596,7 @@ class Over extends Phaser.Scene {
     this.add.text(W / 2, 545, "PUNTEGGIO", { fontFamily: BODY, fontSize: "28px", color: GOLD, fontStyle: "700" }).setOrigin(0.5).setDepth(160);
     const s = this.add.text(W / 2, 620, "0", { fontFamily: FONT, fontSize: "110px", color: "#ffffff" }).setOrigin(0.5).setDepth(160);
     this.tweens.addCounter({ from: 0, to: data.score, duration: 900, ease: "Cubic.out", onUpdate: (tw) => s.setText(String(Math.round(tw.getValue() ?? 0))) });
-    this.add.text(W / 2, 730, `Livello ${data.level}   Â·   Record ${data.best}`, { fontFamily: BODY, fontSize: "32px", color: "#ffffff", fontStyle: "600" }).setOrigin(0.5).setDepth(160);
+    this.add.text(W / 2, 730, `Livello ${data.level}   -   Record ${data.best}`, { fontFamily: BODY, fontSize: "32px", color: "#ffffff", fontStyle: "600" }).setOrigin(0.5).setDepth(160);
     if (data.record) {
       const r = this.add.text(W / 2, 820, "NUOVO RECORD!", { fontFamily: FONT, fontSize: "54px", color: GOLD }).setOrigin(0.5).setStroke("#b3122a", 10).setDepth(160);
       this.tweens.add({ targets: r, scale: 1.12, duration: 500, yoyo: true, repeat: -1 });
@@ -602,7 +646,7 @@ class Over extends Phaser.Scene {
 class Finale extends Phaser.Scene {
   constructor() { super("finale"); }
 
-  create(data: { score?: number }) {
+  create(data: { score?: number; record?: boolean }) { if (data?.record) this.time.delayedCall(7600, askRecordName);
     const score = Math.max(0, Math.floor(data?.score ?? 0));
 
     const cam = this.cameras.main;
