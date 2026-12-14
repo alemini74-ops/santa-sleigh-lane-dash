@@ -526,11 +526,8 @@ class Complete extends Phaser.Scene {
     this.add.text(W / 2, 745, `Livello ${data.level + 1} sbloccato!`, { fontFamily: BODY, fontSize: "32px", color: "#ffffff", fontStyle: "600" }).setOrigin(0.5).setDepth(160);
     this.add.particles(W / 2, 500, "spark", { speed: { min: 100, max: 320 }, lifespan: 900, scale: { start: 1.4, end: 0 }, blendMode: "ADD", frequency: 70, tint: [0xffd76a, 0xffffff] }).setDepth(155);
     stopMusic();
-
-    this.sound.play("finale-music", {
-      loop: true,
-      volume: 0.55,
-    });
+    if (loadSave().music) this.sound.play("finale-music", { loop: true, volume: 0.55 });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.sound.stopByKey("finale-music"); });
     button(this, W / 2, 1000, "CONTINUA", () => { playMusic(musicStyleForLevel(data.level + 1)); this.scene.start("game", { level: data.level + 1, score: data.score, lives: START_LIVES }); });
     button(this, W / 2, 1125, "MENU", () => this.scene.start("menu"), 420, false);
   }
@@ -631,7 +628,7 @@ class Finale extends Phaser.Scene {
 
     // Musica del finale (si ferma da sola quando la scena finisce)
     stopMusic();
-    if (this.cache.audio.exists("finale-music")) {
+    if (loadSave().music && this.cache.audio.exists("finale-music")) {
       this.sound.play("finale-music", { loop: true, volume: 0.55 });
     }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
