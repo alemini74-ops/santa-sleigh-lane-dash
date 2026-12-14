@@ -281,11 +281,11 @@ class Game extends Phaser.Scene {
 
     // HUD
     const hud = this.add.graphics().setDepth(1200);
-    hud.fillStyle(0x0b1636, 0.7); hud.fillRoundedRect(20, 40, 300, 110, 30); hud.lineStyle(3, 0xffd76a, 0.8); hud.strokeRoundedRect(20, 40, 300, 110, 30);
+    hud.fillStyle(0x0b1636, 0.7); hud.fillRoundedRect(20, 40, 250, 110, 30); hud.lineStyle(3, 0xffd76a, 0.8); hud.strokeRoundedRect(20, 40, 250, 110, 30);
     this.add.text(46, 54, "PUNTI", { fontFamily: BODY, fontSize: "22px", color: GOLD, fontStyle: "700" }).setDepth(1201);
     this.scoreTxt = this.add.text(46, 80, String(this.score), { fontFamily: FONT, fontSize: "56px", color: "#ffffff" }).setDepth(1201);
-    this.levelTxt = this.add.text(W / 2, 100, `LIVELLO ${def.n}`, { fontFamily: FONT, fontSize: "34px", color: "#ffffff" }).setOrigin(0.5).setStroke("#0b1636", 8).setDepth(1201);
-    this.add.text(W / 2, 140, def.name, { fontFamily: BODY, fontSize: "24px", color: "#cfe0ff", fontStyle: "600" }).setOrigin(0.5).setShadow(0, 2, "#000", 4).setDepth(1201);
+    this.levelTxt = this.add.text(W / 2, 188, `LIVELLO ${def.n}`, { fontFamily: FONT, fontSize: "34px", color: "#ffffff" }).setOrigin(0.5).setStroke("#0b1636", 8).setDepth(1201);
+    this.add.text(W / 2, 226, def.name, { fontFamily: BODY, fontSize: "24px", color: "#cfe0ff", fontStyle: "600" }).setOrigin(0.5).setShadow(0, 2, "#000", 4).setDepth(1201);
     this.progBar = this.add.graphics().setDepth(1201);
     for (let i = 0; i < START_LIVES; i++) {
       const ic = this.add.image(440 + i * 60, 60, "sleigh").setScale(0.055).setDepth(1201).setAlpha(i < this.lives ? 1 : 0.2);
@@ -445,7 +445,7 @@ class Game extends Phaser.Scene {
   drawProgress() {
     const def = getLevel(this.level);
     const g = this.progBar; g.clear();
-    const w = 420, x = W / 2 - w / 2, y = 176;
+    const w = 420, x = W / 2 - w / 2, y = 250;
     g.fillStyle(0x0b1636, 0.7); g.fillRoundedRect(x, y, w, 18, 9);
     g.fillStyle(0xffd76a, 1); g.fillRoundedRect(x + 3, y + 3, (w - 6) * Math.min(1, this.elapsed / def.duration), 12, 6);
   }
