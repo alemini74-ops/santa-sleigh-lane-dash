@@ -238,7 +238,7 @@ class Records extends Phaser.Scene {
       const unlocked = isUnlocked(n, save.unlocked);
       const best = save.levelBest[n - 1] ?? 0;
       fitText(this.add.text(120, y, `${n}. ${getLevel(n).name}`, { fontFamily: BODY, fontSize: "27px", color: unlocked ? "#ffffff" : "#8fa3cc", fontStyle: "600" }).setDepth(160), 350);
-      fitText(this.add.text(600, y, unlocked ? String(best) : "â€”", { fontFamily: FONT, fontSize: "30px", color: GOLD }).setOrigin(1, 0).setDepth(160), 110);
+      fitText(this.add.text(600, y, unlocked ? String(best) : "—", { fontFamily: FONT, fontSize: "30px", color: GOLD }).setOrigin(1, 0).setDepth(160), 110);
     }
     button(this, W / 2, 1160, "INDIETRO", () => this.scene.start("menu"), 420, false);
   }
@@ -548,7 +548,7 @@ class Over extends Phaser.Scene {
     this.add.text(W / 2, 545, "PUNTEGGIO", { fontFamily: BODY, fontSize: "28px", color: GOLD, fontStyle: "700" }).setOrigin(0.5).setDepth(160);
     const s = this.add.text(W / 2, 620, "0", { fontFamily: FONT, fontSize: "110px", color: "#ffffff" }).setOrigin(0.5).setDepth(160);
     this.tweens.addCounter({ from: 0, to: data.score, duration: 900, ease: "Cubic.out", onUpdate: (tw) => s.setText(String(Math.round(tw.getValue() ?? 0))) });
-    this.add.text(W / 2, 730, `Livello ${data.level}   Â·   Record ${data.best}`, { fontFamily: BODY, fontSize: "32px", color: "#ffffff", fontStyle: "600" }).setOrigin(0.5).setDepth(160);
+    this.add.text(W / 2, 730, `Livello ${data.level}   ·   Record ${data.best}`, { fontFamily: BODY, fontSize: "32px", color: "#ffffff", fontStyle: "600" }).setOrigin(0.5).setDepth(160);
     if (data.record) {
       const r = this.add.text(W / 2, 820, "NUOVO RECORD!", { fontFamily: FONT, fontSize: "54px", color: GOLD }).setOrigin(0.5).setStroke("#b3122a", 10).setDepth(160);
       this.tweens.add({ targets: r, scale: 1.12, duration: 500, yoyo: true, repeat: -1 });
